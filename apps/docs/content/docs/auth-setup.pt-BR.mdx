@@ -6,11 +6,11 @@ description: Configure códigos de verificação por e-mail, login com Google, o
 import { Callout } from "fumadocs-ui/components/callout";
 import { Step, Steps } from "fumadocs-ui/components/steps";
 
-O Multica autentica usuários com códigos de verificação por e-mail por padrão; o OAuth do Google pode ser adicionado em seguida. As restrições de cadastro definem apenas se novas contas podem ser criadas — usuários existentes continuam podendo entrar, a menos que você também configure uma lista de permissão de acesso para toda a instância com `ACCESS_ALLOWED_EMAILS`.
+O CyberAgent autentica usuários com códigos de verificação por e-mail por padrão; o OAuth do Google pode ser adicionado em seguida. As restrições de cadastro definem apenas se novas contas podem ser criadas — usuários existentes continuam podendo entrar, a menos que você também configure uma lista de permissão de acesso para toda a instância com `ACCESS_ALLOWED_EMAILS`.
 
 ## Códigos de verificação por e-mail [#email-verification-codes]
 
-Depois que o usuário informa um endereço de e-mail, o Multica envia um código de verificação de 6 dígitos. O código vale por 10 minutos; após a confirmação, o navegador recebe um cookie de login.
+Depois que o usuário informa um endereço de e-mail, o CyberAgent envia um código de verificação de 6 dígitos. O código vale por 10 minutos; após a confirmação, o navegador recebe um cookie de login.
 
 O e-mail pode ser enviado via Resend ou SMTP. Quando ambos estão configurados, `SMTP_HOST` tem prioridade.
 
@@ -100,7 +100,7 @@ Crie um cliente OAuth 2.0 no [Google Cloud Console](https://console.cloud.google
 </Step>
 <Step>
 
-Adicione a URL de callback do frontend do Multica em **URIs de redirecionamento autorizados** (**Authorized redirect URIs**):
+Adicione a URL de callback do frontend do CyberAgent em **URIs de redirecionamento autorizados** (**Authorized redirect URIs**):
 
 ```text
 https://multica.example.com/auth/callback

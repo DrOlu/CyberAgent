@@ -131,7 +131,7 @@ Editar a configuração não altera execuções já em andamento. Execuções po
 Variáveis de ambiente são adequadas para credenciais de privilégio limitado de que o agente precisa em tempo de execução, como uma chave de API somente leitura ou um token de escopo único.
 
 <Callout type="warning">
-**Os valores de `custom_env` são armazenados em texto simples no banco de dados do servidor do Multica** — eles não são dados que "ficam apenas nesta máquina". Os endpoints de listagem e detalhes de agentes não retornam mais nenhum valor de variável de ambiente, apenas uma contagem opaca; somente `owner` e `admin` do espaço de trabalho podem desbloquear e modificar valores, e toda leitura ou alteração gera um registro de auditoria. Um agente em execução não pode chamar os endpoints administrativos para ler variáveis de outro agente.
+**Os valores de `custom_env` são armazenados em texto simples no banco de dados do servidor do CyberAgent** — eles não são dados que "ficam apenas nesta máquina". Os endpoints de listagem e detalhes de agentes não retornam mais nenhum valor de variável de ambiente, apenas uma contagem opaca; somente `owner` e `admin` do espaço de trabalho podem desbloquear e modificar valores, e toda leitura ou alteração gera um registro de auditoria. Um agente em execução não pode chamar os endpoints administrativos para ler variáveis de outro agente.
 </Callout>
 
 Não use senhas de administrador de banco de dados de produção nem outras credenciais de alto valor e longa duração.
@@ -142,7 +142,7 @@ Variáveis críticas do runtime como `PATH`, `HOME` e `MULTICA_*` não podem ser
 
 Os argumentos personalizados são passados à ferramenta de código com IA como um array, item por item, sem expansão de shell. A validade de cada argumento depende da ferramenta; configurações de modelo que já possuem campo dedicado não precisam ser repetidas aqui.
 
-Argumentos reservados pelo adaptador do runtime são rejeitados ao criar um agente, editar argumentos personalizados ou trocar o runtime. O erro informa qual argumento está em conflito. Por exemplo, o Multica executa o Claude Code com `--permission-mode bypassPermissions`; definir `--permission-mode dontAsk` nos argumentos personalizados é rejeitado. Limpar os argumentos personalizados com `[]` permite trocar de runtime quando os argumentos salvos entram em conflito com o runtime de destino.
+Argumentos reservados pelo adaptador do runtime são rejeitados ao criar um agente, editar argumentos personalizados ou trocar o runtime. O erro informa qual argumento está em conflito. Por exemplo, o CyberAgent executa o Claude Code com `--permission-mode bypassPermissions`; definir `--permission-mode dontAsk` nos argumentos personalizados é rejeitado. Limpar os argumentos personalizados com `[]` permite trocar de runtime quando os argumentos salvos entram em conflito com o runtime de destino.
 
 <Callout type="warning">
 Não coloque credenciais nem outros segredos em argumentos personalizados. Eles permanecem no argv do processo filho e podem ficar visíveis para outros processos locais via `ps` ou `/proc`; use variáveis de ambiente (`custom_env`) em vez disso. Os logs do daemon ocultam valores de argumentos, mas isso não protege a lista de processos do sistema operacional.
@@ -154,11 +154,11 @@ A aba **MCP** do agente lista os servidores MCP disponíveis em três grupos:
 
 | Grupo | Origem |
 |---|---|
-| **Gerenciados pelo Multica** | Servidores exclusivos deste agente. Clique em **Adicionar MCP** e informe um comando STDIO ou uma URL Streamable HTTP, no editor visual ou em JSON. |
+| **Gerenciados pelo CyberAgent** | Servidores exclusivos deste agente. Clique em **Adicionar MCP** e informe um comando STDIO ou uma URL Streamable HTTP, no editor visual ou em JSON. |
 | **Da biblioteca do espaço de trabalho** | Servidores compartilhados do espaço de trabalho atribuídos a este agente; veja a próxima seção. |
 | **Herdados do runtime** | Configuração do próprio usuário na ferramenta de código com IA na máquina do runtime, somente leitura. Só pode ser lida enquanto um runtime local está online. |
 
-Quando há conflito de nomes, a entrada própria do agente prevalece sobre um servidor atribuído do espaço de trabalho, e ambos prevalecem sobre um servidor do runtime com o mesmo nome. A entrada preterida aparece marcada como **Substituído** ou **Substituído pelo Multica**.
+Quando há conflito de nomes, a entrada própria do agente prevalece sobre um servidor atribuído do espaço de trabalho, e ambos prevalecem sobre um servidor do runtime com o mesmo nome. A entrada preterida aparece marcada como **Substituído** ou **Substituído pelo CyberAgent**.
 
 ### Servidores MCP compartilhados do espaço de trabalho [#shared-workspace-mcp-servers]
 

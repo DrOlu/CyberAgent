@@ -1,6 +1,6 @@
 ---
 title: Início rápido de auto-hospedagem
-description: Inicie o Multica com Docker Compose, faça login e conecte seu primeiro computador.
+description: Inicie o CyberAgent com Docker Compose, faça login e conecte seu primeiro computador.
 ---
 
 import { Callout } from "fumadocs-ui/components/callout";
@@ -8,20 +8,20 @@ import { Step, Steps } from "fumadocs-ui/components/steps";
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { Accordion, Accordions } from "fumadocs-ui/components/accordion";
 
-Auto-hospedar o Multica envolve duas partes:
+Auto-hospedar o CyberAgent envolve duas partes:
 
 | Parte | O que executa | Onde roda |
 |---|---|---|
-| **Serviço do Multica** | Web, API e PostgreSQL | Uma máquina com Docker instalado |
-| **Computador** | O daemon do Multica e as ferramentas de código com IA | O computador onde os desenvolvedores realmente trabalham |
+| **Serviço do CyberAgent** | Web, API e PostgreSQL | Uma máquina com Docker instalado |
+| **Computador** | O daemon do CyberAgent e as ferramentas de código com IA | O computador onde os desenvolvedores realmente trabalham |
 
-Elas podem ficar na mesma máquina ou em máquinas separadas. A auto-hospedagem substitui apenas a parte do Multica Cloud.
+Elas podem ficar na mesma máquina ou em máquinas separadas. A auto-hospedagem substitui apenas a parte do CyberAgent Cloud.
 
 Este guia usa Docker Compose. Para implantações em Kubernetes, consulte o [Guia de auto-hospedagem](https://github.com/multica-ai/multica/blob/main/SELF_HOSTING.md#kubernetes-deployment-alternative) no repositório.
 
 ## Antes de começar
 
-A máquina que executará o serviço do Multica precisa de:
+A máquina que executará o serviço do CyberAgent precisa de:
 
 - Docker Engine ou Docker Desktop, com `docker compose` funcionando
 - Git, Make, curl e OpenSSL
@@ -34,14 +34,14 @@ docker info
 docker compose version
 ```
 
-O Multica usa o Compose v2, invocado como `docker compose`. O antigo `docker-compose` v1 não é suportado.
+O CyberAgent usa o Compose v2, invocado como `docker compose`. O antigo `docker-compose` v1 não é suportado.
 
-O computador também precisa de pelo menos uma [ferramenta de código com IA](/providers) instalada e conectada, como Claude Code, Codex ou Cursor. A CLI do Multica será instalada na etapa 5.
+O computador também precisa de pelo menos uma [ferramenta de código com IA](/providers) instalada e conectada, como Claude Code, Codex ou Cursor. A CLI do CyberAgent será instalada na etapa 5.
 
 <Steps>
 <Step>
 
-## Inicie o Multica [#1-start-multica]
+## Inicie o CyberAgent [#1-start-multica]
 
 Na máquina que vai rodar o serviço:
 
@@ -58,7 +58,7 @@ Executar `make selfhost` novamente reutiliza o `.env` e os volumes existentes; o
 
 1. Cria `.env` a partir de `.env.example`
 2. Gera aleatoriamente `JWT_SECRET`, a senha do PostgreSQL e `MULTICA_VCS_SECRET_KEY` (a chave de criptografia para integrações Git auto-hospedadas)
-3. Baixa as imagens do PostgreSQL, do backend do Multica e do frontend do Multica
+3. Baixa as imagens do PostgreSQL, do backend do CyberAgent e do frontend do CyberAgent
 4. Cria volumes persistentes e inicia os três contêineres
 5. Aguarda até o backend começar a responder às verificações de integridade
 
@@ -118,7 +118,7 @@ O Docker Compose vincula as portas `3000` e `8080` apenas a `127.0.0.1`. Não al
 
 O exemplo abaixo usa dois domínios:
 
-- `app.example.com`: o aplicativo web do Multica
+- `app.example.com`: o aplicativo web do CyberAgent
 - `api.example.com`: a API, verificações de integridade e conexões de daemons
 
 Primeiro, defina as URLs públicas no `.env`:
@@ -260,7 +260,7 @@ Execute os comandos abaixo no **computador que roda suas ferramentas de código 
 As execuções rodam com todas as permissões do usuário que executa o daemon — elas podem ler e gravar tudo o que esse usuário pode. Execute o daemon como um usuário Unix dedicado, em um contêiner ou em uma VM, em vez de usar sua conta pessoal. Consulte o [modelo de segurança](/security-model).
 </Callout>
 
-Instale a CLI do Multica primeiro:
+Instale a CLI do CyberAgent primeiro:
 
 <Tabs groupId="os" persist items={["macOS / Linux", "Windows"]}>
 <Tab value="macOS / Linux">
@@ -279,7 +279,7 @@ irm https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.ps
 </Tab>
 </Tabs>
 
-Em seguida, aponte a CLI para o seu serviço. Escolha onde o serviço do Multica está rodando:
+Em seguida, aponte a CLI para o seu serviço. Escolha onde o serviço do CyberAgent está rodando:
 
 <Tabs items={["Neste computador", "Em outra máquina"]}>
 <Tab value="Neste computador">
@@ -319,7 +319,7 @@ A saída deve mostrar:
 
 ## Conclua a primeira execução [#6-complete-the-first-run]
 
-De volta ao Multica, assim que um runtime online aparecer na lista de runtimes, crie um agente e atribua a ele sua primeira tarefa.
+De volta ao CyberAgent, assim que um runtime online aparecer na lista de runtimes, crie um agente e atribua a ele sua primeira tarefa.
 
 Quando a execução aparecer como concluída e a resposta do agente aparecer na linha do tempo, o serviço auto-hospedado, o computador e a ferramenta de código com IA estarão todos conectados. Para etapas detalhadas, consulte as etapas 3 a 5 do [início rápido](/cloud-quickstart).
 
@@ -441,7 +441,7 @@ Qualquer retorno diferente de HTTP 200 com ambas as verificações `ok` signific
 <Accordions type="multiple">
 <Accordion title="O que git pull realmente faz" id="what-git-pull-actually-does">
 
-`git pull` atualiza o **próprio `docker-compose.selfhost.yml`** — novas variáveis de ambiente, novos serviços e verificações de integridade atualizadas. Ele **não** é a forma de obter uma nova versão do Multica.
+`git pull` atualiza o **próprio `docker-compose.selfhost.yml`** — novas variáveis de ambiente, novos serviços e verificações de integridade atualizadas. Ele **não** é a forma de obter uma nova versão do CyberAgent.
 
 A versão que você acaba executando é resolvida pelo `docker compose pull`, que consulta o GHCR para saber para onde a tag aponta naquele momento. Um clone com meses de atraso ainda baixará as imagens `latest` de hoje; por outro lado, apenas `git pull` não muda nada até que você baixe as imagens e recrie os contêineres.
 

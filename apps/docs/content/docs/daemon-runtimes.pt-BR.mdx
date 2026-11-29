@@ -1,24 +1,24 @@
 ---
 title: Daemon e runtimes
-description: Como o Multica conecta computadores, descobre ferramentas de código com IA e executa tarefas.
+description: Como o CyberAgent conecta computadores, descobre ferramentas de código com IA e executa tarefas.
 ---
 
 import { Callout } from "fumadocs-ui/components/callout";
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { RuntimeOfflineDemo } from "@/components/demos/runtime-offline-demo";
 
-O Multica registra e coordena o trabalho; os computadores conectados o executam. O **daemon** em um computador assume execuções e invoca as ferramentas de código com IA instaladas naquela máquina.
+O CyberAgent registra e coordena o trabalho; os computadores conectados o executam. O **daemon** em um computador assume execuções e invoca as ferramentas de código com IA instaladas naquela máquina.
 
 ## Daemon vs. runtime
 
-- O **daemon** é o processo em segundo plano do Multica em execução em um computador. Ele se conecta ao servidor, descobre ferramentas locais, assume execuções e envia os resultados de volta.
+- O **daemon** é o processo em segundo plano do CyberAgent em execução em um computador. Ele se conecta ao servidor, descobre ferramentas locais, assume execuções e envia os resultados de volta.
 - Um **runtime** representa um ambiente de execução concreto disponível para um espaço de trabalho. Ele corresponde a um computador mais uma ferramenta de código com IA — ou um perfil de runtime personalizado — naquele computador.
 
 Por exemplo, se um computador tiver tanto o Claude Code quanto o Codex instalados e estiver conectado a dois espaços de trabalho, o daemon registra um runtime do Claude Code e um runtime do Codex para cada espaço de trabalho. Reiniciar o daemon atualiza os registros existentes; ele não fica criando novos runtimes para a mesma combinação.
 
 ## Local de execução e limites de dados
 
-As ferramentas de código com IA invocadas por um runtime local, as próprias credenciais de login dessas ferramentas e os seus diretórios locais de código permanecem no computador conectado. O servidor do Multica não executa comandos em nome de ferramentas locais e não faz upload automático de todo o seu diretório de trabalho.
+As ferramentas de código com IA invocadas por um runtime local, as próprias credenciais de login dessas ferramentas e os seus diretórios locais de código permanecem no computador conectado. O servidor do CyberAgent não executa comandos em nome de ferramentas locais e não faz upload automático de todo o seu diretório de trabalho.
 
 Para que a equipe possa colaborar, o servidor armazena tarefas, comentários, configurações de agentes, contexto das execuções, registros de execuções e os resultados que os agentes escrevem de volta. Esse conteúdo pode incluir trechos de código ou outro contexto do projeto que um agente decidiu ler e incluir nas respostas.
 
@@ -31,12 +31,12 @@ Para que a equipe possa colaborar, o servidor armazena tarefas, comentários, co
 <Tabs items={["Desktop", "CLI"]}>
 <Tab value="Desktop">
 
-O Multica Desktop inicia o daemon automaticamente; nenhum comando extra é necessário.
+O CyberAgent Desktop inicia o daemon automaticamente; nenhum comando extra é necessário.
 
 </Tab>
 <Tab value="CLI">
 
-Na web, em um computador remoto ou em um ambiente sem interface gráfica, [instale a CLI do Multica](/cli) primeiro e depois execute:
+Na web, em um computador remoto ou em um ambiente sem interface gráfica, [instale a CLI do CyberAgent](/cli) primeiro e depois execute:
 
 ```bash
 multica daemon start
@@ -63,7 +63,7 @@ O daemon precisa detectar pelo menos uma ferramenta de código com IA nativa com
 
 ### Executar em um contêiner Linux [#linux-container]
 
-Instale a CLI do Multica e pelo menos uma ferramenta de código compatível na imagem. Execute o contêiner como um usuário não root. Defina `MULTICA_SERVER_URL` com a URL da API acessível de dentro do contêiner. Monte um token de acesso pessoal como segredo e passe-o para o login pela entrada padrão. Substitua `my-workspace` pelo slug do seu espaço de trabalho.
+Instale a CLI do CyberAgent e pelo menos uma ferramenta de código compatível na imagem. Execute o contêiner como um usuário não root. Defina `MULTICA_SERVER_URL` com a URL da API acessível de dentro do contêiner. Monte um token de acesso pessoal como segredo e passe-o para o login pela entrada padrão. Substitua `my-workspace` pelo slug do seu espaço de trabalho.
 
 ```bash
 multica --profile container login --token < /run/secrets/multica-pat
@@ -89,18 +89,18 @@ multica daemon autostart disable
 
 O comando registrado é `multica daemon start --foreground` para aquele perfil, iniciado pelo sistema operacional no login: um valor de registro Run para o usuário atual no Windows, um LaunchAgent em `~/Library/LaunchAgents` no macOS e uma unit de usuário do systemd no Linux, ou uma entrada XDG autostart quando nenhuma sessão de usuário do systemd estiver disponível. Para um perfil nomeado, adicione `--profile <name>`; cada perfil é registrado separadamente.
 
-- Somente `enable` cria o registro. `multica daemon start` nunca registra por conta própria; ele imprime uma dica de uma linha quando nada está registrado e, quando existe uma entrada criada pelo Multica, atualiza o caminho do executável nela, de modo que atualizar ou mover a CLI não exige outro `enable`.
+- Somente `enable` cria o registro. `multica daemon start` nunca registra por conta própria; ele imprime uma dica de uma linha quando nada está registrado e, quando existe uma entrada criada pelo CyberAgent, atualiza o caminho do executável nela, de modo que atualizar ou mover a CLI não exige outro `enable`.
 - No macOS e no Linux, a sessão de login recebe apenas o `PATH` capturado do seu shell no momento do `enable`. Outras variáveis exportadas (chaves de API, `HTTPS_PROXY` etc.) não são herdadas. Salve configurações do daemon com `multica config set` e coloque outras variáveis no ambiente do seu usuário.
 - Uma unit de usuário do systemd inicia no login. Para iniciar no boot sem fazer login, execute `loginctl enable-linger <username>` conforme sugerido pela saída de `enable`.
 - `multica daemon stop` para o daemon em execução, mas mantém o registro.
-- Se um arquivo que o Multica não criou já estiver naquele local (sua própria unit do systemd, por exemplo), `enable` e `disable` se recusam a modificá-lo.
+- Se um arquivo que o CyberAgent não criou já estiver naquele local (sua própria unit do systemd, por exemplo), `enable` e `disable` se recusam a modificá-lo.
 - Um daemon iniciado pelo Desktop é gerenciado pelo Desktop; `daemon start` não exibe dica nem atualiza registro para ele.
 
 ### Atualizando a CLI pela página Runtimes [#updating-cli]
 
 Quando uma versão mais recente estiver disponível para um daemon standalone da CLI, proprietários do runtime e administradores do espaço de trabalho podem clicar em **Atualizar** na página **Runtimes**. Se a máquina estiver executando tarefas e o daemon suportar atualizações em fila, a atualização fica aguardando sem interromper o trabalho ativo, e a página **Runtimes** mostra **Atualiza quando ocioso** com a contagem de tarefas em execução e um botão **Cancelar** em todos os runtimes daquela máquina.
 
-A instalação começa automaticamente assim que a última tarefa em execução termina. Apenas uma atualização inacabada é permitida por máquina; uma atualização na fila expira após 24 horas se a máquina nunca ficar ociosa, e pode ser cancelada até que a instalação comece. Daemons em versões mais antigas da CLI sem suporte a fila recusam atualizações remotas enquanto estão ocupados; tente novamente quando a máquina estiver ociosa. Daemons iniciados pelo Multica Desktop são gerenciados pelo Desktop e atualizados junto com o aplicativo Desktop.
+A instalação começa automaticamente assim que a última tarefa em execução termina. Apenas uma atualização inacabada é permitida por máquina; uma atualização na fila expira após 24 horas se a máquina nunca ficar ociosa, e pode ser cancelada até que a instalação comece. Daemons em versões mais antigas da CLI sem suporte a fila recusam atualizações remotas enquanto estão ocupados; tente novamente quando a máquina estiver ociosa. Daemons iniciados pelo CyberAgent Desktop são gerenciados pelo Desktop e atualizados junto com o aplicativo Desktop.
 
 ## Despacho e status online
 
@@ -135,11 +135,11 @@ Para runtimes do Claude Code e do Codex, a página do runtime também mostra **L
 
 ## Configuração local de MCP [#local-mcp]
 
-Quando um agente não tem configuração de MCP salva, o Multica não passa definições de MCP e a ferramenta lê sua própria configuração naquele computador normalmente.
+Quando um agente não tem configuração de MCP salva, o CyberAgent não passa definições de MCP e a ferramenta lê sua própria configuração naquele computador normalmente.
 
-Assim que um agente possui uma configuração de MCP (mesmo que vazia), o Multica gera uma configuração dedicada para cada execução e a entrega à ferramenta; o Claude Code, por exemplo, carrega apenas esse arquivo em modo estrito. Para que servidores já configurados na máquina continuem funcionando, o daemon lê a configuração de MCP em nível de usuário da ferramenta no computador do runtime e faz o merge com a do agente. Para servidores com o mesmo nome, vence a primeira fonte nesta ordem:
+Assim que um agente possui uma configuração de MCP (mesmo que vazia), o CyberAgent gera uma configuração dedicada para cada execução e a entrega à ferramenta; o Claude Code, por exemplo, carrega apenas esse arquivo em modo estrito. Para que servidores já configurados na máquina continuem funcionando, o daemon lê a configuração de MCP em nível de usuário da ferramenta no computador do runtime e faz o merge com a do agente. Para servidores com o mesmo nome, vence a primeira fonte nesta ordem:
 
-1. Servidores gerenciados pelo Multica ou atribuídos da biblioteca de MCP do espaço de trabalho na aba **MCP** do agente;
+1. Servidores gerenciados pelo CyberAgent ou atribuídos da biblioteca de MCP do espaço de trabalho na aba **MCP** do agente;
 2. O arquivo de configuração em nível de usuário da ferramenta;
 3. Somente Claude Code: servidores MCP incluídos em plugins habilitados do Claude Code. Os plugins vêm de `enabledPlugins` em `~/.claude/settings.json`; o daemon lê o `.mcp.json` de cada plugin e quaisquer arquivos MCP declarados no manifesto dele.
 
@@ -152,13 +152,13 @@ Assim que um agente possui uma configuração de MCP (mesmo que vazia), o Multic
 | OpenClaw | `mcp.servers` em `$CLAWDBOT_CONFIG_PATH`, ou em `$OPENCLAW_STATE_DIR/openclaw.json` (padrão `~/.openclaw/openclaw.json`) |
 | CodeArts | `mcp` em `~/.codeartsdoer/codearts_cli.json` ou `codearts_cli.jsonc` |
 
-CodeBuddy, Kimi CLI e Pi carregam sua própria configuração em nível de usuário na inicialização e a combinam com o que o Multica envia, portanto o daemon não faz pré-merge para eles; fazer isso iniciaria o mesmo servidor duas vezes. O CodeBuddy mantém a entrada do Multica quando há colisão de nomes. Outras ferramentas fora da tabela recebem apenas a configuração do agente.
+CodeBuddy, Kimi CLI e Pi carregam sua própria configuração em nível de usuário na inicialização e a combinam com o que o CyberAgent envia, portanto o daemon não faz pré-merge para eles; fazer isso iniciaria o mesmo servidor duas vezes. O CodeBuddy mantém a entrada do CyberAgent quando há colisão de nomes. Outras ferramentas fora da tabela recebem apenas a configuração do agente.
 
-O merge acontece no computador do runtime; comandos, URLs, cabeçalhos e valores de ambiente dos servidores locais nunca são enviados ao servidor. A lista "Herdado do runtime" na aba **MCP** do agente mostra apenas o nome de cada servidor, transporte, origem e se está habilitado; um servidor sombreado por outro de mesmo nome no agente aparece marcado como "Substituído pelo Multica". Se um arquivo de configuração local não puder ser interpretado, o daemon registra um aviso e aquela execução usa apenas a configuração do agente.
+O merge acontece no computador do runtime; comandos, URLs, cabeçalhos e valores de ambiente dos servidores locais nunca são enviados ao servidor. A lista "Herdado do runtime" na aba **MCP** do agente mostra apenas o nome de cada servidor, transporte, origem e se está habilitado; um servidor sombreado por outro de mesmo nome no agente aparece marcado como "Substituído pelo CyberAgent". Se um arquivo de configuração local não puder ser interpretado, o daemon registra um aviso e aquela execução usa apenas a configuração do agente.
 
 ### Logins MCP do Cursor [#cursor-mcp-login]
 
-O Cursor armazena logins OAuth de MCP por diretório de projeto, e cada execução tem seu próprio diretório. Por isso, o daemon mantém um arquivo de login por agente Cursor no computador do runtime, `cursor-mcp-auth/<agent-id>/mcp-auth.json` no diretório de configuração do Multica, e entrega uma cópia dele a cada execução. O daemon mescla de volta no arquivo do agente as alterações feitas pelo Cursor nessa cópia a cada poucos segundos e quando a execução termina, para que um token renovado por uma execução chegue às execuções seguintes do agente. Faça login em um servidor como o Mobbin uma vez e as execuções futuras do agente naquele computador usarão esse login. Ele é separado dos logins dos seus próprios projetos no Cursor, então uma execução nunca desconecta sua sessão neles. Toda execução do agente naquele computador o utiliza, inclusive execuções disparadas por outros membros.
+O Cursor armazena logins OAuth de MCP por diretório de projeto, e cada execução tem seu próprio diretório. Por isso, o daemon mantém um arquivo de login por agente Cursor no computador do runtime, `cursor-mcp-auth/<agent-id>/mcp-auth.json` no diretório de configuração do CyberAgent, e entrega uma cópia dele a cada execução. O daemon mescla de volta no arquivo do agente as alterações feitas pelo Cursor nessa cópia a cada poucos segundos e quando a execução termina, para que um token renovado por uma execução chegue às execuções seguintes do agente. Faça login em um servidor como o Mobbin uma vez e as execuções futuras do agente naquele computador usarão esse login. Ele é separado dos logins dos seus próprios projetos no Cursor, então uma execução nunca desconecta sua sessão neles. Toda execução do agente naquele computador o utiliza, inclusive execuções disparadas por outros membros.
 
 Quando o agente tem uma configuração de MCP, cada execução recebe seu próprio diretório de dados do Cursor, e o `mcp-auth.json` da execução lá dentro é a cópia. Quando não tem nenhuma, a execução usa o seu próprio diretório de dados do Cursor (`~/.cursor`, ou `CURSOR_DATA_DIR` do daemon) e os servidores MCP configurados lá; o daemon apenas substitui o `mcp-auth.json` que o Cursor mantém para o diretório da execução em `projects/` por uma cópia do arquivo do agente. A cópia é removida quando o diretório da execução é limpo.
 
@@ -190,7 +190,7 @@ A coluna `MODE` por execução marca execuções no local com `in place`. O JSON
 
 Cada execução recebe um diretório sob a raiz dos workspaces (padrão `~/multica_workspaces`) contendo o código clonado, saídas e logs; execuções posteriores na mesma tarefa o reutilizam.
 
-A tabela cobre a limpeza completa de diretórios gerenciados pelo Multica. Execuções que trabalham diretamente no diretório local de um projeto mantêm seu diretório de registros separado, conforme descrito abaixo.
+A tabela cobre a limpeza completa de diretórios gerenciados pelo CyberAgent. Execuções que trabalham diretamente no diretório local de um projeto mantêm seu diretório de registros separado, conforme descrito abaixo.
 
 | Origem da execução | Quando é removido |
 |---|---|
@@ -201,7 +201,7 @@ A tabela cobre a limpeza completa de diretórios gerenciados pelo Multica. Execu
 
 Enquanto a tarefa ainda está aberta, 12 horas após uma execução ser concluída apenas conteúdo regenerável é removido: diretórios `node_modules`, `.next` e `.turbo`, além destes caminhos exatos sob `codex-home`: `.sandbox-bin`, `.tmp/plugins`, `.tmp/marketplaces` e `cache/remote_plugin_catalog`. Outros arquivos, incluindo bancos SQLite e seus arquivos WAL, permanecem. Diretórios gerenciados de execução de tarefas também são removidos 14 dias após a conclusão por padrão, estando a tarefa fechada ou não.
 
-Para um chat não arquivado em um diretório de trabalho gerenciado pelo Multica, o daemon aplica a mesma limpeza de conteúdo regenerável 12 horas após o término da última execução por padrão. Após uma limpeza bem-sucedida, o daemon pula varreduras repetidas para aquela execução. Uma execução concluída posteriormente volta a ficar elegível após o mesmo intervalo. Para chats no diretório local de um projeto, apenas os caminhos exatos de cache do Codex acima são limpos.
+Para um chat não arquivado em um diretório de trabalho gerenciado pelo CyberAgent, o daemon aplica a mesma limpeza de conteúdo regenerável 12 horas após o término da última execução por padrão. Após uma limpeza bem-sucedida, o daemon pula varreduras repetidas para aquela execução. Uma execução concluída posteriormente volta a ficar elegível após o mesmo intervalo. Para chats no diretório local de um projeto, apenas os caminhos exatos de cache do Codex acima são limpos.
 
 Quando uma execução trabalha diretamente no local (in-place), seu diretório de trabalho é o diretório do seu projeto. O daemon não mexe nele durante a limpeza. Seu diretório de registros mantém os logs do daemon e `output/`. Após `MULTICA_GC_COMPLETED_TASK_TTL` (14 dias por padrão), o daemon remove todo o `codex-home` dele caso o histórico da sessão esteja armazenado fora do diretório de registros. Diretórios home com histórico de sessão local à execução são mantidos. Defina a variável como `0` para desativar a expiração do home. Uma execução posterior recria o home e reconecta o armazenamento da conversa; esse armazenamento ainda segue sua própria política de retenção de sessão abaixo.
 
@@ -220,20 +220,20 @@ Um cache só é removido quando as três condições se cumprem: nenhum espaço 
 | Dados | Localização | Retenção |
 |---|---|---|
 | Registros de sessão do Codex (um por agente por tarefa) | `multica-sessions/` no home do Codex (padrão `~/.codex`) | Removidos após 14 dias sem uso; execuções posteriores nessa tarefa não poderão mais retomar a sessão anterior do Codex |
-| Registros de sessão do Hermes | `hermes-sessions/` no diretório de configuração do Multica (padrão `~/.multica`; `~/.multica/profiles/<name>` para um perfil nomeado) | Removidos após 14 dias sem uso |
+| Registros de sessão do Hermes | `hermes-sessions/` no diretório de configuração do CyberAgent (padrão `~/.multica`; `~/.multica/profiles/<name>` para um perfil nomeado) | Removidos após 14 dias sem uso |
 | Memória do Hermes (uma por agente) | `hermes-state/` no mesmo diretório | Removida após 90 dias sem uso |
 | Logins MCP do Cursor (um por agente) | `cursor-mcp-auth/` no mesmo diretório | Mantidos |
 | Diretório temporário privado de cada execução (`TMPDIR`) | `multica-task-*` no diretório temporário do sistema | Removido quando a execução termina; se o daemon foi encerrado à força, uma limpeza posterior o remove |
 
 Execuções de tarefa e chat do Hermes usam o diretório de sessão da conversa como um `HERMES_HOME` isolado, com um `state.db` regular e seus journals SQLite dentro dele. Isso funciona tanto com ACP em processo quanto com Hermes via gateway. Armazenamentos de sessão existentes são reutilizados, e o histórico local da execução é migrado antes de a próxima execução começar.
 
-O Multica atualiza as skills e a configuração derivada do home a cada execução. A autenticação do provedor é preservada; adaptadores de mensageria e entrada HTTP são desativados para execuções gerenciadas. Estado do gateway do host, logs, sessões e tarefas cron ficam isolados. Qualquer gateway criado para a execução é encerrado ao final dela para que execuções futuras recebam seu próprio ambiente de execução.
+O CyberAgent atualiza as skills e a configuração derivada do home a cada execução. A autenticação do provedor é preservada; adaptadores de mensageria e entrada HTTP são desativados para execuções gerenciadas. Estado do gateway do host, logs, sessões e tarefas cron ficam isolados. Qualquer gateway criado para a execução é encerrado ao final dela para que execuções futuras recebam seu próprio ambiente de execução.
 
 ### Memória nativa e subagentes do Codex [#codex-memory]
 
 Execuções do Codex gerenciadas pelo daemon têm a memória nativa do Codex desativada por padrão, para que memórias desta máquina ou de uma execução anterior não vazem para outro espaço de trabalho. A configuração é gravada apenas no `CODEX_HOME/config.toml` da própria execução (`features.memories`, `memories.generate_memories` e `memories.use_memories` todos como `false`); seu `~/.codex/config.toml` não é alterado. Para manter a memória nativa, defina `MULTICA_CODEX_MEMORY=1` no ambiente do daemon.
 
-Subagentes nativos do Codex também vêm desativados por padrão: o Multica considera a execução finalizada quando a thread principal termina, e resultados de subagentes que ainda estiverem trabalhando são perdidos. Se você aceitar esse risco, defina `MULTICA_CODEX_MULTI_AGENT=1`.
+Subagentes nativos do Codex também vêm desativados por padrão: o CyberAgent considera a execução finalizada quando a thread principal termina, e resultados de subagentes que ainda estiverem trabalhando são perdidos. Se você aceitar esse risco, defina `MULTICA_CODEX_MULTI_AGENT=1`.
 
 ## Compartilhamento de runtimes [#private-and-public-runtimes]
 
@@ -243,19 +243,19 @@ Somente o proprietário pode torná-lo **público**. Administradores do espaço 
 
 Cada linha na lista **Runtimes** mostra sua visibilidade atual. O proprietário pode alternar entre **Privado**, **Público** e **Membros específicos** diretamente pelo controle de visibilidade na linha ou na página de detalhes do runtime. Para compartilhar com pessoas selecionadas, escolha **Membros específicos…** na lista (ou **Membros** na página de detalhes), selecione um ou mais membros do espaço de trabalho e clique em **Salvar**. Esses membros podem selecionar o runtime e criar agentes nele. Apenas o proprietário pode alterar a lista, e estar nela não permite renomear, excluir nem administrar o runtime.
 
-Quando o proprietário remove membros, restringe um runtime público para membros específicos ou o torna **privado** novamente, o Multica exibe os agentes e execuções ativas afetados, incluindo sessões do Agent Builder, antes de aplicar a alteração. A confirmação desvincula os agentes desses colegas, cancela suas execuções na fila, despachadas, em andamento, aguardando diretório local e adiadas com `runtime_access_revoked`, e pausa automações ativas atribuídas aos agentes desvinculados. Agentes e execuções pertencentes ao proprietário ou a membros que mantêm acesso não são afetados. Um plano alterado exige nova confirmação; escritas simultâneas no chat podem exigir uma nova tentativa. Para retomar o trabalho, vincule o agente a um runtime acessível e depois retome explicitamente suas automações pausadas.
+Quando o proprietário remove membros, restringe um runtime público para membros específicos ou o torna **privado** novamente, o CyberAgent exibe os agentes e execuções ativas afetados, incluindo sessões do Agent Builder, antes de aplicar a alteração. A confirmação desvincula os agentes desses colegas, cancela suas execuções na fila, despachadas, em andamento, aguardando diretório local e adiadas com `runtime_access_revoked`, e pausa automações ativas atribuídas aos agentes desvinculados. Agentes e execuções pertencentes ao proprietário ou a membros que mantêm acesso não são afetados. Um plano alterado exige nova confirmação; escritas simultâneas no chat podem exigir uma nova tentativa. Para retomar o trabalho, vincule o agente a um runtime acessível e depois retome explicitamente suas automações pausadas.
 
 O cancelamento preserva o histórico do chat e armazena dados de recuperação de rascunho/anexos no servidor. Web e desktop usam a interface existente de recuperação de rascunho; o mobile ainda não expõe essa interface de recuperação. Um turno iniciado sem saída aguarda a confirmação de cancelamento do daemon ou o período de carência de finalização do servidor antes de decidir se restaura a mensagem digitada. Um daemon conectado observa o cancelamento na verificação periódica. Se o computador estiver offline, o acesso no servidor é revogado imediatamente, mas o processo local pode continuar até receber o cancelamento após reconectar; o servidor não pode garantir uma interrupção remota imediata.
 
 ### Remover um runtime local nativo [#remove-a-runtime]
 
-Na página de detalhes do runtime, abra o menu de ações e escolha **Excluir runtime**. Se ainda houver agentes vinculados, revise a lista e confirme que deseja desvinculá-los. Suas instruções, chats e histórico de execuções são preservados. Execuções na fila e em andamento são canceladas. O Multica pausa automações ativas atribuídas a esses agentes ou a squads liderados por eles. Vincule os agentes a outro runtime antes de atribuir novo trabalho. Após revincular, retome manualmente as automações pausadas. Um daemon que ainda detecte a ferramenta poderá registrá-la novamente.
+Na página de detalhes do runtime, abra o menu de ações e escolha **Excluir runtime**. Se ainda houver agentes vinculados, revise a lista e confirme que deseja desvinculá-los. Suas instruções, chats e histórico de execuções são preservados. Execuções na fila e em andamento são canceladas. O CyberAgent pausa automações ativas atribuídas a esses agentes ou a squads liderados por eles. Vincule os agentes a outro runtime antes de atribuir novo trabalho. Após revincular, retome manualmente as automações pausadas. Um daemon que ainda detecte a ferramenta poderá registrá-la novamente.
 
 ## Perfis de runtime personalizados
 
 Se a sua equipe usa um wrapper interno, um executável com versão fixa ou precisa de argumentos fixos extras para uma ferramenta compatível, crie um **perfil de runtime personalizado**.
 
-Um perfil personalizado não adiciona um novo protocolo de comunicação. Você ainda escolhe uma das famílias de protocolo que o Multica já suporta (o tipo de protocolo de integração da ferramenta; veja [Comparativo de ferramentas de código com IA](/providers)), e o comando em si precisa ser compatível com essa família.
+Um perfil personalizado não adiciona um novo protocolo de comunicação. Você ainda escolhe uma das famílias de protocolo que o CyberAgent já suporta (o tipo de protocolo de integração da ferramenta; veja [Comparativo de ferramentas de código com IA](/providers)), e o comando em si precisa ser compatível com essa família.
 
 ### Ambiente de runtime da execução [#task-runtime-environment]
 
@@ -269,8 +269,8 @@ A tabela lista as variáveis que runtimes personalizados podem usar hoje. Ela in
 | `MULTICA_TASK_ID` | ID da execução ativa | **Contrato de integração** |
 | `MULTICA_AGENT_ID` | ID do agente atribuído | **Contrato de integração** |
 | `MULTICA_WORKSPACE_ID` | ID do espaço de trabalho da execução | **Contrato de integração** |
-| `MULTICA_SERVER_URL` | URL do servidor do Multica selecionada pelo daemon | **Contrato de integração** |
-| `MULTICA_TASK_CONFIG_ROOT` | Raiz privada local da configuração da CLI do Multica para a execução | Informativo |
+| `MULTICA_SERVER_URL` | URL do servidor do CyberAgent selecionada pelo daemon | **Contrato de integração** |
+| `MULTICA_TASK_CONFIG_ROOT` | Raiz privada local da configuração da CLI do CyberAgent para a execução | Informativo |
 | `MULTICA_TASK_WORKSPACES_ROOT` | Raiz dos workspaces de execução gerenciados pelo daemon | Informativo |
 | `MULTICA_AGENT_NAME` | Nome de exibição do agente atribuído | Informativo |
 | `MULTICA_DAEMON_PORT` | Porta local de saúde/API do daemon usada por comandos exclusivos de execução, como `multica repo checkout` | Informativo |
@@ -290,7 +290,7 @@ Quando injetados diretamente no ambiente do processo (incluindo perfis de runtim
 
 ### Gerenciadores de segredos no comando de inicialização [#secrets-managers]
 
-Algumas equipes iniciam o agente por meio de um gerenciador de segredos, com um comando como `doppler run -- claude`. O gerenciador de segredos inicia depois do daemon e reconstrói o ambiente do agente a partir do seu projeto de segredos. Se esse projeto também armazenar um `MULTICA_TOKEN`, frequentemente um token pessoal `mul_` guardado para scripts, ele substitui o token da execução, e toda chamada da CLI do Multica dentro da execução falha com `agent execution context requires MULTICA_TOKEN to be a task-scoped mat_ token`. Quando a CLI detecta um token `mul_` junto de `MULTICA_TASK_ID`, o erro aponta para esta seção.
+Algumas equipes iniciam o agente por meio de um gerenciador de segredos, com um comando como `doppler run -- claude`. O gerenciador de segredos inicia depois do daemon e reconstrói o ambiente do agente a partir do seu projeto de segredos. Se esse projeto também armazenar um `MULTICA_TOKEN`, frequentemente um token pessoal `mul_` guardado para scripts, ele substitui o token da execução, e toda chamada da CLI do CyberAgent dentro da execução falha com `agent execution context requires MULTICA_TOKEN to be a task-scoped mat_ token`. Quando a CLI detecta um token `mul_` junto de `MULTICA_TASK_ID`, o erro aponta para esta seção.
 
 Deixe os valores do daemon vencerem:
 
@@ -318,19 +318,19 @@ Verificações de versão e descoberta de modelos do Pi rodam em um diretório t
 
 ### Como seus argumentos são ordenados
 
-Tudo o que você digita no campo de comando fica logo após o executável, antes dos argumentos adicionados pelo Multica:
+Tudo o que você digita no campo de comando fica logo após o executável, antes dos argumentos adicionados pelo CyberAgent:
 
 ```text
-<your command> <your fixed arguments> <Multica's protocol arguments> <the agent's custom arguments>
+<your command> <your fixed arguments> <CyberAgent's protocol arguments> <the agent's custom arguments>
 ```
 
-Wrappers baseados em subcomando dependem dessa ordem. Se o seu comando for `ccms start q36`, a ferramenta enxerga `start q36` primeiro e seleciona o subcomando antes da chegada do `-p` e do restante dos argumentos do Multica; esse tipo de wrapper não aceita outra ordem.
+Wrappers baseados em subcomando dependem dessa ordem. Se o seu comando for `ccms start q36`, a ferramenta enxerga `start q36` primeiro e seleciona o subcomando antes da chegada do `-p` e do restante dos argumentos do CyberAgent; esse tipo de wrapper não aceita outra ordem.
 
 Antigamente, seus argumentos eram anexados no final. A maioria dos comandos baseados em flags analisa as duas ordens da mesma forma, mas um comando que diferencia flags globais de flags de subcomando se importa com a posição da flag. Se você já tem um perfil com argumentos fixos, inicie uma execução nele após atualizar para confirmar que tudo continua funcionando.
 
 Além disso:
 
-- **Os valores do próprio Multica vencem conflitos.** Se seus argumentos fixos definirem uma flag que o Multica também define, o valor do Multica vem depois e prevalece. Acima de tudo, um modelo escolhido no agente sobrescreve um `--model` fixado no perfil. Para fixar um modelo para todos, deixe o campo de modelo dos agentes vazio.
+- **Os valores do próprio CyberAgent vencem conflitos.** Se seus argumentos fixos definirem uma flag que o CyberAgent também define, o valor do CyberAgent vem depois e prevalece. Acima de tudo, um modelo escolhido no agente sobrescreve um `--model` fixado no perfil. Para fixar um modelo para todos, deixe o campo de modelo dos agentes vazio.
 - **Flags críticas de protocolo são ignoradas.** `-p`, `--output-format`, `--input-format`, `--permission-mode` e equivalentes de outras famílias são descartadas dos seus argumentos fixos, pois sobrescrevê-las quebraria a conexão do daemon com a ferramenta. Subcomandos e outros argumentos posicionais sempre passam.
 
 Se um daemon iniciado pelo Desktop não conseguir encontrar um comando que seu terminal consegue executar, defina um caminho absoluto para o computador atual:
@@ -352,12 +352,12 @@ Editar um perfil afeta apenas execuções assumidas depois da alteração.
 
 ## Runtime remoto Qoder Cloud Agents
 
-O Qoder Cloud Agents executa tarefas atribuídas por meio de sessões remotas. O servidor do Multica supervisiona uma ponte (bridge) que usa o protocolo de tarefas existente do daemon; nenhum daemon local operado pelo usuário é necessário para este runtime.
+O Qoder Cloud Agents executa tarefas atribuídas por meio de sessões remotas. O servidor do CyberAgent supervisiona uma ponte (bridge) que usa o protocolo de tarefas existente do daemon; nenhum daemon local operado pelo usuário é necessário para este runtime.
 
 ### Antes de começar
 
 - Você precisa ser administrador do espaço de trabalho. Cada espaço de trabalho tem uma conexão Qoder.
-- Crie um token de acesso pessoal (PAT) do Qoder, pelo menos um ambiente e os agentes que deseja usar no Qoder Cloud Agents. Modelos, ferramentas e skills são configurados no agente remoto no Qoder Cloud Agents, não no Multica.
+- Crie um token de acesso pessoal (PAT) do Qoder, pelo menos um ambiente e os agentes que deseja usar no Qoder Cloud Agents. Modelos, ferramentas e skills são configurados no agente remoto no Qoder Cloud Agents, não no CyberAgent.
 - Instalações auto-hospedadas devem definir `MULTICA_VCS_SECRET_KEY` no servidor: uma chave de 32 bytes codificada em base64 que permaneça igual entre reinicializações. Sem ela, Qoder Cloud Agents não aparece no menu **Adicionar**.
 
 ### Conectar o Qoder
@@ -371,7 +371,7 @@ O Qoder Cloud Agents executa tarefas atribuídas por meio de sessões remotas. O
 
 ### Adicionar um agente
 
-Abra o Qoder Cloud Agents pela página Runtimes e clique em **Criar um agente com ele**, ou crie um agente normalmente e escolha o runtime Qoder. No formulário do agente, selecione o agente remoto em **Agente remoto**. Para um agente existente, altere o agente vinculado ou o repositório padrão dele na aba **Qoder Cloud Agents** do agente. Vários agentes do Multica podem compartilhar uma mesma conexão, cada um vinculado a um agente diferente no Qoder Cloud Agents.
+Abra o Qoder Cloud Agents pela página Runtimes e clique em **Criar um agente com ele**, ou crie um agente normalmente e escolha o runtime Qoder. No formulário do agente, selecione o agente remoto em **Agente remoto**. Para um agente existente, altere o agente vinculado ou o repositório padrão dele na aba **Qoder Cloud Agents** do agente. Vários agentes do CyberAgent podem compartilhar uma mesma conexão, cada um vinculado a um agente diferente no Qoder Cloud Agents.
 
 As credenciais de conexão são criptografadas e compartilhadas dentro do espaço de trabalho. Administradores gerenciam a conexão; membros podem selecionar agentes acessíveis no Qoder Cloud Agents. Os projetos definem o repositório e o branch inicial; o token do repositório é passado ao Qoder Cloud Agents quando uma sessão de código é criada. Valores de PAT nunca são retornados ao navegador após serem salvos.
 
@@ -381,7 +381,7 @@ Na página do Qoder Cloud Agents, administradores podem editar a conexão e os r
 
 Execuções além do limite de concorrência aguardam na fila. Uma continuação na mesma tarefa retoma a sessão anterior do agente no Qoder quando ela estiver ociosa. Um agente pode definir um repositório padrão, usado quando o projeto da tarefa não tiver nenhum. O agente recebe instruções para enviar um branch com o identificador da tarefa e colocar esse identificador como prefixo no título do pull request, para que o pull request fique vinculado à tarefa.
 
-Esta primeira versão suporta execuções de tarefas, chat, líderes de squad, criação de tarefas com agente, relato de progresso, cancelamento e recuperação a partir de um diário de execução persistido. Configure modelos, ferramentas e skills no Qoder. Arquivos e imagens anexados a tarefas e mensagens de chat chegam à sessão, incluindo PDFs e documentos do Office, até 5 MB por arquivo; arquivos maiores não são encaminhados, e o agente é avisado de que eles existem. Diretórios locais e criação de agentes no Qoder Cloud Agents a partir do Multica não são suportados. A página Runtimes separa runtimes remotos de computadores conectados. No chat, arquivos que o agente entrega com DeliverArtifacts, de até 10 MB cada, são anexados à resposta dele.
+Esta primeira versão suporta execuções de tarefas, chat, líderes de squad, criação de tarefas com agente, relato de progresso, cancelamento e recuperação a partir de um diário de execução persistido. Configure modelos, ferramentas e skills no Qoder. Arquivos e imagens anexados a tarefas e mensagens de chat chegam à sessão, incluindo PDFs e documentos do Office, até 5 MB por arquivo; arquivos maiores não são encaminhados, e o agente é avisado de que eles existem. Diretórios locais e criação de agentes no Qoder Cloud Agents a partir do CyberAgent não são suportados. A página Runtimes separa runtimes remotos de computadores conectados. No chat, arquivos que o agente entrega com DeliverArtifacts, de até 10 MB cada, são anexados à resposta dele.
 
 Para configuração de ponte standalone e limitações operacionais, veja o [README do runtime Qoder](https://github.com/multica-ai/multica/blob/main/server/cmd/qoder-runtime/README.md).
 
@@ -392,7 +392,7 @@ Verifique nesta ordem:
 1. Execute `multica daemon status` para confirmar que o daemon está em execução.
 2. Execute `multica daemon logs -f` para procurar erros de login, rede ou detecção de ferramentas.
 3. Execute `command -v <tool-command>` no mesmo ambiente para confirmar que o daemon consegue encontrá-lo.
-4. Abra a página **Runtimes** do Multica e verifique se o computador de destino e a ferramenta de código com IA correspondente aparecem como online.
+4. Abra a página **Runtimes** do CyberAgent e verifique se o computador de destino e a ferramenta de código com IA correspondente aparecem como online.
 5. Após instalar uma ferramenta, alterar o caminho ou atualizar um perfil, execute `multica daemon restart`.
 
 Se o problema persistir, veja [Solução de problemas](/troubleshooting).

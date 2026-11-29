@@ -77,7 +77,7 @@ Para saber o que cada código significa e como tratá-lo, veja [Execuções · R
 
 Todo custo em Análises é uma estimativa em USD, não uma fatura da ferramenta de código com IA nem do provedor de modelos:
 
-- O Multica traz uma tabela de preços públicos de modelos, precificados por milhão de tokens separadamente para entrada, saída, leitura de cache e escrita de cache, e multiplica por ela os tokens reportados.
+- O CyberAgent traz uma tabela de preços públicos de modelos, precificados por milhão de tokens separadamente para entrada, saída, leitura de cache e escrita de cache, e multiplica por ela os tokens reportados.
 - Quando a ferramenta de código com IA reporta seu próprio custo (como faz o Grok Build, por exemplo), esse valor é usado diretamente em vez de uma estimativa.
 - Tokens de modelos ausentes na tabela continuam sendo contados, mas seu custo entra como $0. Você pode [definir preços personalizados](#custom-prices) para esses modelos a partir do uso de um runtime.
 - Alguns modelos cobram uma tarifa mais alta quando um prompt ultrapassa certo tamanho. Os dados consolidados não conseguem distinguir o tamanho de cada requisição, então tudo é calculado pela tarifa padrão, e essas execuções podem ficar subestimadas.

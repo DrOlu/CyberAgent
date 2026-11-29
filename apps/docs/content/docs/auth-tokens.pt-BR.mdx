@@ -5,21 +5,21 @@ description: Entenda sessões de login no navegador, tokens de acesso pessoal e 
 
 import { Callout } from "fumadocs-ui/components/callout";
 
-No uso diário do Multica você lida principalmente com dois tipos de credenciais: sessões de login no navegador e tokens de acesso pessoal. As sessões no navegador atendem à web e ao Desktop; os tokens de acesso pessoal atendem à CLI, ao daemon, a scripts e à API.
+No uso diário do CyberAgent você lida principalmente com dois tipos de credenciais: sessões de login no navegador e tokens de acesso pessoal. As sessões no navegador atendem à web e ao Desktop; os tokens de acesso pessoal atendem à CLI, ao daemon, a scripts e à API.
 
 ## Sessões de login no navegador
 
-Depois de entrar com um código de verificação por e-mail ou com Google, o Multica armazena um JWT em um cookie HttpOnly chamado `multica_auth`. O navegador o envia automaticamente; o JavaScript não consegue lê-lo diretamente.
+Depois de entrar com um código de verificação por e-mail ou com Google, o CyberAgent armazena um JWT em um cookie HttpOnly chamado `multica_auth`. O navegador o envia automaticamente; o JavaScript não consegue lê-lo diretamente.
 
 Por padrão, uma sessão dura 30 dias, mas isso não é uma contagem regressiva a partir do login: uma sessão em uso contínuo é reemitida antes de expirar, então permanecer conectado não exige entrar novamente em uma agenda fixa. Ela só é reemitida depois de passar da metade da sua duração, portanto uma sessão deixada sem uso pode encerrar antes de 30 dias após o último acesso. Administradores de instâncias self-hosted podem ajustar a duração com `AUTH_TOKEN_TTL`; veja [Configuração de login e cadastro](/auth-setup#session-lifetime). Sair da conta limpa os cookies de autenticação e CSRF no navegador atual.
 
-Cookies de navegador não servem para ser copiados em scripts ou na CLI; use um token de acesso pessoal para acessar o Multica pelo terminal.
+Cookies de navegador não servem para ser copiados em scripts ou na CLI; use um token de acesso pessoal para acessar o CyberAgent pelo terminal.
 
 ## Tokens de acesso pessoal
 
 Um token de acesso pessoal (PAT) começa com `mul_` e representa a sua conta. Ele acessa todos os espaços de trabalho e APIs aos quais você tem acesso, portanto proteja-o como uma senha.
 
-Ao criar um token em **Configurações → Tokens de API**, você informa um nome e escolhe um prazo de expiração de 30 dias, 90 dias, 1 ano ou nunca; 90 dias vem pré-selecionado. O token completo é exibido exatamente uma vez; depois que a janela é fechada, o Multica guarda apenas:
+Ao criar um token em **Configurações → Tokens de API**, você informa um nome e escolhe um prazo de expiração de 30 dias, 90 dias, 1 ano ou nunca; 90 dias vem pré-selecionado. O token completo é exibido exatamente uma vez; depois que a janela é fechada, o CyberAgent guarda apenas:
 
 - o hash do token;
 - os primeiros caracteres, para identificação;
@@ -40,7 +40,7 @@ Quando você executa `multica login`, a CLI conclui o login pelo navegador, cria
 ~/.multica/profiles/<name>/config.json
 ```
 
-O daemon se conecta ao Multica usando o mesmo PAT. Um PAT `mul_` com data de expiração renova-se automaticamente quando restam menos de 7 dias, estendendo a validade para 90 dias a partir daquele momento. Uma falha na renovação mantém o token inalterado; se um token tiver expirado ou sido revogado, execute `multica login` novamente.
+O daemon se conecta ao CyberAgent usando o mesmo PAT. Um PAT `mul_` com data de expiração renova-se automaticamente quando restam menos de 7 dias, estendendo a validade para 90 dias a partir daquele momento. Uma falha na renovação mantém o token inalterado; se um token tiver expirado ou sido revogado, execute `multica login` novamente.
 
 Em uma máquina sem navegador, crie primeiro um PAT pela web e deixe a CLI solicitá-lo com segurança:
 
@@ -89,7 +89,7 @@ O servidor também reconhece duas credenciais usadas em cenários internos ou ge
 
 | Prefixo | Finalidade | Gerenciado por |
 | --- | --- | --- |
-| `mcn_` | Conexões do Multica Cloud Node | Multica Cloud Fleet |
+| `mcn_` | Conexões do CyberAgent Cloud Node | CyberAgent Cloud Fleet |
 | `mdt_` | Protocolo de autenticação de daemon com escopo de espaço de trabalho | Fluxos internos do servidor |
 
 Instalações comuns do Cloud, self-hosted e Desktop nunca precisam criá-las manualmente. A CLI e o daemon do lado do usuário sempre usam PATs `mul_`; não construa tokens com outros prefixos por conta própria.

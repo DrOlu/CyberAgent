@@ -152,14 +152,14 @@ Como ele se compara: [Linear e Jira](https://multica.ai/docs/pt-BR/compare/linea
 ## Comece agora
 
 - **Nuvem** — crie sua conta em **[multica.ai](https://multica.ai)**. Não precisa de terminal.
-- **Desktop** — baixe o **[Multica Desktop](https://multica.ai/download)** para macOS, Windows ou
+- **Desktop** — baixe o **[CyberAgent Desktop](https://multica.ai/download)** para macOS, Windows ou
   Linux. Ele conecta automaticamente o computador onde está rodando como um runtime.
 - **Auto-hospedagem** — rode a stack completa na sua própria infraestrutura; veja abaixo.
 
 | | Nuvem | Desktop | Auto-hospedagem |
 | --- | --- | --- | --- |
 | O que é | O espaço de trabalho hospedado em multica.ai, direto no navegador | Um app para macOS, Windows e Linux com daemon integrado | O servidor, o app web e o banco de dados na sua própria infraestrutura |
-| Onde ficam os dados do espaço de trabalho | Multica Cloud | No servidor ao qual o Desktop se conecta: Nuvem por padrão, ou sua [instância auto-hospedada](https://multica.ai/docs/pt-BR/desktop-app#connecting-to-a-self-hosted-instance) | Seus servidores |
+| Onde ficam os dados do espaço de trabalho | CyberAgent Cloud | No servidor ao qual o Desktop se conecta: Nuvem por padrão, ou sua [instância auto-hospedada](https://multica.ai/docs/pt-BR/desktop-app#connecting-to-a-self-hosted-instance) | Seus servidores |
 | Onde os agentes rodam | Computadores que você conecta com a CLI | O computador onde o Desktop roda, mais quaisquer outros que você conectar | Computadores que você conecta ao seu servidor |
 | Quem opera o servidor | O Multica | Quem opera o servidor ao qual ele se conecta | Você, incluindo atualizações e backups |
 | Escolha quando | Você quer começar sem hospedar nada | Você quer agentes no seu próprio computador sem usar terminal | Os dados do espaço de trabalho precisam ficar na sua infraestrutura |
