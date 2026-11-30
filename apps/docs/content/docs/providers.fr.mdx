@@ -56,6 +56,8 @@ Si vous ne choisissez pas de modèle, CyberAgent utilise le modèle par défaut 
 
 QwenPaw et MiniMax Code font exception : ils n'acceptent pas de modèle choisi depuis CyberAgent, donc le sélecteur est inactif et affiche « Géré par le runtime ». Choisissez plutôt le modèle dans la configuration propre à l'outil. Une liste de modèles vide y est normale et n'indique pas que le runtime est hors ligne.
 
+Les arguments personnalisés d’un agent peuvent aussi inclure `--settings`, avec du JSON en ligne ou le chemin d’un fichier de paramètres pour cette exécution. Multica le transmet uniquement si la commande sélectionnée annonce `--settings` dans `--help` ; si la vérification échoue ou si l’option est absente, elle reste filtrée. Les arguments supplémentaires du daemon ne peuvent toujours pas injecter de paramètres, et Multica conserve le contrôle des options essentielles au protocole.
+
 DeepSeek Harness publie son catalogue de modèles depuis le runtime lui-même (`dsh --profile multica --list-models`). Ses identifiants de modèle utilisent la forme `provider/model` (par exemple `deepseek-official/deepseek-chat`) ; sélectionnez donc l'identifiant complet dans la liste.
 
 <Callout type="info">
@@ -67,6 +69,8 @@ Les noms de modèles peuvent différer d'un outil à l'autre. Après un changeme
 Tous les outils marqués ✓ permettent de poursuivre une session existante lors d'une exécution ultérieure. Les prérequis : la session d'origine existe toujours et l'exécution est effectuée par un runtime qui peut y accéder. MiniMax Code 0.1.2 n'annonce aucune capacité de chargement de session via ACP, donc CyberAgent démarre une nouvelle session MCode pour une exécution ultérieure.
 
 CyberAgent stocke l'identifiant de session renvoyé par l'outil. La prochaine fois que le travail se poursuit sur la même tâche, le runtime tente de reprendre cette session ; s'il n'y parvient pas, il crée une nouvelle session et continue. Pi stocke le chemin d'un fichier de session local ; il dépend donc davantage de l'ordinateur et du fichier d'origine.
+
+Avec le runtime Pi intégré, les fichiers de session gérés par Multica conservent leur historique lorsqu'une ressource de répertoire local prépare un nouveau worktree : Multica met à jour le répertoire de travail enregistré avant de reprendre la même session. Les commandes personnalisées et les sessions situées hors du répertoire géré ne sont pas déplacées.
 
 Les règles de relance et de reprise de session se trouvent dans [Exécutions](/tasks#relance-manuelle).
 
