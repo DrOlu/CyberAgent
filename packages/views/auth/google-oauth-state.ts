@@ -168,11 +168,11 @@ export function consumeGoogleOAuthState(
 }
 
 /**
- * Build the `multica://auth/callback` deep link for Desktop sign-in handoff.
+ * Build the `cyberagent://auth/callback` deep link for Desktop sign-in handoff.
  * Includes the one-time `nonce` when the Desktop app supplied `desktop_nonce`.
  */
 export function buildDesktopCallbackUrl(token: string, nonce?: string): string {
   const params = new URLSearchParams({ token });
   if (nonce) params.set("nonce", nonce);
-  return `multica://auth/callback?${params.toString()}`;
+  return `cyberagent://auth/callback?${params.toString()}`;
 }

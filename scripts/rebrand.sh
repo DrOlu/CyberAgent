@@ -409,6 +409,13 @@ open('.goreleaser.yml', 'w').write(text)
   # issue-deep-link tests (CI run 42672933737).
   _sed apps/desktop/src/shared/issue-deep-link.ts 's|"multica:"|"cyberagent:"|g'
 
+  # packages/views builds the Desktop auth-callback deep link for apps/web
+  # (buildDesktopCallbackUrl). It must match the desktop's registered scheme
+  # (cyberagent) — upstream syncs restore `multica://` here and the apps/web
+  # auth handoff tests catch the drift (CI run 46606967724).
+  _sed packages/views/auth/google-oauth-state.ts 's|multica://|cyberagent://|g'
+  _sed packages/views/auth/google-oauth-state.test.ts 's|multica://|cyberagent://|g'
+
   # ── Web — OS deep-link protocol handoff to the desktop app ────────────
   # apps/web only emits multica:// for OS deep links (auth callback redirect
   # and open-issue handoff). Those MUST match the desktop's registered
