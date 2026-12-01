@@ -182,7 +182,7 @@ Implantações atrás de um proxy reverso devem listar seus intervalos reais de 
 
 Os limites de taxa de autenticação exigem `REDIS_URL`; sem ela, o log de inicialização informa que a limitação de taxa de autenticação está desativada. Limites de convite continuam funcionando em memória local do processo sem Redis e passam a ser compartilhados entre réplicas quando o Redis está configurado. Se o Redis configurado ficar temporariamente indisponível, a limitação de taxa de autenticação falha de forma permissiva (fail open), enquanto a criação de convites retorna um `503` passível de retentativa em vez de enviar e-mails sem proteção.
 
-## Integrações externas
+## Integrações externas [#external-integrations]
 
 | Integração | Variável | Descrição |
 |---|---|---|
