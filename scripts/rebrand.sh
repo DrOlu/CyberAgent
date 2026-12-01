@@ -254,6 +254,7 @@ open('.goreleaser.yml', 'w').write(text)
       -e 's|by Multica|by CyberAgent|g' \
       -e 's|by multica|by cyberagent|g' \
       -e 's|Multica Desktop|CyberAgent Desktop|g' \
+      -e 's|sign in to multica|sign in to CyberAgent|g' \
       {} + 2>/dev/null || true
 
   # Help launcher docs href: the component is snapshotted to cyberagent.ng/docs.html
