@@ -2106,8 +2106,8 @@
       "exit_divider_code": "Encerrado às {{time}} · código de saída {{code}}",
       "stopped_divider": "Parado às {{time}}"
     },
-    "app_desktop_hint": "Um aplicativo para desktop. Alterne para a janela dele a partir do Multica Desktop na máquina que o está executando.",
-    "app_remote_hint": "Executa em {{machine}}. Alterne para a janela dele a partir do Multica Desktop nessa máquina.",
+    "app_desktop_hint": "Um aplicativo para desktop. Alterne para a janela dele a partir do CyberAgent Desktop na máquina que o está executando.",
+    "app_remote_hint": "Executa em {{machine}}. Alterne para a janela dele a partir do CyberAgent Desktop nessa máquina.",
     "focus": "Alternar para a janela",
     "focus_gone": "{{name}} não está mais em execução",
     "focus_unsupported": "O Multica nesta máquina ainda não consegue alternar para janelas de aplicativos. Atualize o Multica e tente novamente.",

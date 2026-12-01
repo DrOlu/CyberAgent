@@ -274,7 +274,7 @@
     "cli_version_label": "Versão da CLI:",
     "version_unknown": "desconhecida",
     "managed_by_desktop": "Gerenciado pelo Desktop",
-    "managed_by_desktop_title": "O binário da CLI é gerenciado pelo Multica Desktop — atualize o Desktop para atualizar a CLI.",
+    "managed_by_desktop_title": "O binário da CLI é gerenciado pelo CyberAgent Desktop — atualize o Desktop para atualizar a CLI.",
     "read_only": "Somente leitura",
     "read_only_title": "Somente proprietários do runtime e administradores do espaço de trabalho podem atualizar a CLI.",
     "local_build": "Build local",
