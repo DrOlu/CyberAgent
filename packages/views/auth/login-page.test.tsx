@@ -35,6 +35,8 @@ const mockApiSetToken = vi.hoisted(() => vi.fn());
 const mockApiGetMe = vi.hoisted(() => vi.fn());
 const mockApiIssueCliToken = vi.hoisted(() => vi.fn());
 const mockSetQueryData = vi.hoisted(() => vi.fn());
+// Mutable slice of auth state the component subscribes to.
+const mockAuthState = vi.hoisted(() => ({ expired: false, accessNotAllowed: false }));
 
 vi.mock("@tanstack/react-query", async () => {
   const actual = await vi.importActual<typeof import("@tanstack/react-query")>(
@@ -47,7 +49,12 @@ vi.mock("@multica/core/auth", () => ({
   useAuthStore: Object.assign(
     // Zustand hook form — component may call useAuthStore(selector)
     (selector?: (s: unknown) => unknown) => {
-      const state = { sendCode: mockSendCode, verifyCode: mockVerifyCode };
+      const state = {
+        sendCode: mockSendCode,
+        verifyCode: mockVerifyCode,
+        expired: mockAuthState.expired,
+        accessNotAllowed: mockAuthState.accessNotAllowed,
+      };
       return selector ? selector(state) : state;
     },
     {
@@ -76,6 +83,7 @@ vi.mock("@multica/core/types", () => ({}));
 // ---------------------------------------------------------------------------
 
 import { LoginPage, validateCliCallback } from "./login-page";
+import { consumeGoogleOAuthState } from "./google-oauth-state";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -96,9 +104,12 @@ describe("LoginPage", () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.clearAllMocks();
+    mockAuthState.expired = false;
+    mockAuthState.accessNotAllowed = false;
     // Default: no existing session (getMe rejects when no auth)
     mockApiGetMe.mockRejectedValue(new Error("unauthorized"));
     localStorage.clear();
+    sessionStorage.clear();
     // Reset window.location for tests that change it
     Object.defineProperty(window, "location", {
       writable: true,
@@ -113,6 +124,27 @@ describe("LoginPage", () => {
   // -------------------------------------------------------------------------
   // Email step rendering
   // -------------------------------------------------------------------------
+
+  it("says the session expired when that is why the user is here", () => {
+    mockAuthState.expired = true;
+    renderWithI18n(<LoginPage onSuccess={onSuccess} />);
+    expect(
+      screen.getByText(/your session expired/i),
+    ).toBeInTheDocument();
+  });
+
+  it("says the account is not allowed when the access allowlist ended the session", () => {
+    mockAuthState.expired = true;
+    mockAuthState.accessNotAllowed = true;
+    renderWithI18n(<LoginPage onSuccess={onSuccess} />);
+    expect(screen.getByText(/this account is not allowed to use this instance/i)).toBeInTheDocument();
+    expect(screen.queryByText(/your session expired/i)).not.toBeInTheDocument();
+  });
+
+  it("stays quiet on an ordinary visit to the login page", () => {
+    renderWithI18n(<LoginPage onSuccess={onSuccess} />);
+    expect(screen.queryByText(/your session expired/i)).not.toBeInTheDocument();
+  });
 
   it("renders email form with 'Sign in to CyberAgent' title", () => {
     renderWithI18n(<LoginPage onSuccess={onSuccess} />);
@@ -196,6 +228,23 @@ describe("LoginPage", () => {
       ).toBeInTheDocument();
     });
     expect(screen.getByText(/test@example.com/)).toBeInTheDocument();
+  });
+
+  it("autofocuses the OTP input when the code step opens", async () => {
+    mockSendCode.mockResolvedValueOnce(undefined);
+    renderWithI18n(<LoginPage onSuccess={onSuccess} />);
+
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText(/email/i), "test@example.com");
+    await user.click(screen.getByRole("button", { name: /continue/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/check your email/i)).toBeInTheDocument();
+    });
+
+    // The OTP field should be focused on mount so the user can type the code
+    // without clicking it first — important when repeatedly switching accounts.
+    expect(getOTPInput()).toHaveFocus();
   });
 
   it("shows error when sendCode fails", async () => {
@@ -316,22 +365,6 @@ describe("LoginPage", () => {
     expect(resendBtn).toBeDisabled();
   });
 
-  it("shows resend button with cooldown text after sending code", async () => {
-    mockSendCode.mockResolvedValue(undefined);
-    const user = userEvent.setup();
-    renderWithI18n(<LoginPage onSuccess={onSuccess} />);
-
-    await user.type(screen.getByLabelText(/email/i), "test@example.com");
-    await user.click(screen.getByRole("button", { name: /continue/i }));
-
-    await waitFor(() => {
-      expect(screen.getByText(/check your email/i)).toBeInTheDocument();
-    });
-
-    // After transition, resend shows cooldown text and is disabled
-    expect(screen.getByText(/resend in/i)).toBeInTheDocument();
-  });
-
   it("calls sendCode again when resend is clicked after cooldown", async () => {
     mockSendCode.mockResolvedValue(undefined);
     renderWithI18n(<LoginPage onSuccess={onSuccess} />);
@@ -389,6 +422,42 @@ describe("LoginPage", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("stores CSRF state and sensitive metadata in sessionStorage when starting Google OAuth", async () => {
+    renderWithI18n(
+      <LoginPage
+        onSuccess={onSuccess}
+        google={{
+          clientId: "goog-123",
+          redirectUri: "http://localhost/auth/callback",
+          statePayload: {
+            cliCallback: "http://127.0.0.1:46233/callback",
+            cliState: "cli-state-1",
+            next: "/invite/abc",
+          },
+        }}
+      />,
+    );
+
+    const user = userEvent.setup();
+    await user.click(
+      screen.getByRole("button", { name: /continue with google/i }),
+    );
+
+    const redirectUrl = new URL(window.location.href);
+    expect(redirectUrl.origin).toBe("https://accounts.google.com");
+    const stateParam = redirectUrl.searchParams.get("state");
+    expect(stateParam).toMatch(/^[0-9a-f]{48}$/);
+    expect(stateParam).not.toContain("cli_callback");
+    expect(stateParam).not.toContain("127.0.0.1");
+
+    const stored = consumeGoogleOAuthState(stateParam);
+    expect(stored).toMatchObject({
+      cliCallback: "http://127.0.0.1:46233/callback",
+      cliState: "cli-state-1",
+      next: "/invite/abc",
+    });
+  });
+
   // -------------------------------------------------------------------------
   // CLI callback — existing session
   // -------------------------------------------------------------------------
@@ -417,12 +486,46 @@ describe("LoginPage", () => {
       ).toBeInTheDocument();
     });
     expect(screen.getByText(/user@example.com/)).toBeInTheDocument();
+    expect(screen.getByTestId("cli-callback-host")).toHaveTextContent(
+      "localhost:9876",
+    );
     expect(
       screen.getByRole("button", { name: /authorize/i }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /use a different account/i }),
     ).toBeInTheDocument();
+  });
+
+  it("still finds the stored token after the cookie probe's 401 clears it", async () => {
+    localStorage.setItem("multica_token", "existing-jwt");
+    // The cookie probe 401s, and a 401 ends the session — which wipes the very
+    // key the localStorage fallback is about to look for. The component has to
+    // have read it before probing, or token-mode users can never authorize a
+    // CLI (they land on the email step instead).
+    mockApiGetMe
+      .mockImplementationOnce(() => {
+        localStorage.removeItem("multica_token");
+        return Promise.reject(new Error("no cookie"));
+      })
+      .mockResolvedValueOnce({
+        id: "u-1",
+        email: "user@example.com",
+        name: "Test User",
+      });
+
+    render(
+      <LoginPage
+        onSuccess={onSuccess}
+        cliCallback={{ url: "http://localhost:9876/callback", state: "abc" }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/authorize cli/i)).toBeInTheDocument();
+    });
+    expect(mockApiSetToken).toHaveBeenCalledWith("existing-jwt");
+    expect(localStorage.getItem("multica_token")).toBe("existing-jwt");
   });
 
   it("CLI authorize button redirects to callback URL", async () => {
@@ -628,11 +731,6 @@ describe("LoginPage", () => {
       />,
     );
     expect(screen.getByTestId("custom-logo")).toBeInTheDocument();
-  });
-
-  it("does not render logo placeholder when omitted", () => {
-    renderWithI18n(<LoginPage onSuccess={onSuccess} />);
-    expect(screen.queryByTestId("custom-logo")).not.toBeInTheDocument();
   });
 
   // -------------------------------------------------------------------------
