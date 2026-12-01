@@ -175,7 +175,7 @@ MULTICA_PUBLIC_URL=https://api.multica.example.com
 
 認證限流需要配置 `REDIS_URL`；未配置時，啟動日誌會提示認證限流已關閉。邀請限流在沒有 Redis 時仍使用程序記憶體，配置 Redis 後則在多個副本間共享額度。如果已配置的 Redis 臨時不可用，認證限流仍選擇放行，而邀請建立會返回可重試的 `503`，不會在失去防護時傳送郵件。
 
-## 外部整合 [#external-integrations]
+## 外部整合
 
 | 整合 | 變數 | 說明 |
 |---|---|---|

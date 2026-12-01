@@ -171,7 +171,7 @@ Les déploiements situés derrière un proxy inverse doivent lister les plages d
 
 Les limites de débit d'authentification nécessitent `REDIS_URL` ; sans cette variable, le journal de démarrage indique que la limitation de débit d'authentification est désactivée. Les limites d'invitation fonctionnent quand même sans Redis, dans la mémoire locale du processus, et deviennent partagées entre les réplicas lorsque Redis est configuré. Si le Redis configuré devient temporairement indisponible, la limitation de débit d'authentification laisse passer les requêtes (fail open), tandis que la création d'invitations renvoie une erreur `503` réessayable au lieu d'envoyer des e-mails sans protection.
 
-## Intégrations externes [#external-integrations]
+## Intégrations externes
 
 | Intégration | Variable | Description |
 |---|---|---|
