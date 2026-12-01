@@ -26,10 +26,7 @@ describe("Calendar keyboard focus", () => {
   ])("moves DOM focus with %s from %s to %s", async (key, selected, target) => {
     const onSelect = vi.fn();
     const { container } = render(
-      // defaultMonth pins the displayed month: without it DayPicker shows the
-      // CURRENT month, so these tests would break whenever the run date leaves
-      // the selected date's month (e.g. on the 1st of the next month).
-      <Calendar mode="single" selected={selected} onSelect={onSelect} defaultMonth={selected} />,
+      <Calendar mode="single" selected={selected} defaultMonth={selected} onSelect={onSelect} />,
     );
     const initial = dayButton(container, selected);
     act(() => initial.focus());
@@ -50,8 +47,8 @@ describe("Calendar keyboard focus", () => {
       <Calendar
         mode="single"
         selected={selected}
-        disabled={disabled}
         defaultMonth={selected}
+        disabled={disabled}
         onSelect={onSelect}
       />,
     );
