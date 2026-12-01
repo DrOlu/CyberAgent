@@ -173,6 +173,14 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.PAT_TOKEN }}
+          # Pin the release tag to the ref that triggered this run. Without
+          # this, GoReleaser resolves the tag from git HEAD, and when two
+          # tags point at the same commit it picks the higher one: two
+          # concurrent runs for different tags then publish to the SAME
+          # release and collide on every asset upload (422 already_exists,
+          # v1.5.382/v1.5.383 incident, 2026-12-01). Same fix the desktop
+          # job below already applies via RELEASE_TAG.
+          GORELEASER_CURRENT_TAG: ${{ github.ref_name }}
 
 
   # Multi-arch images are built natively per platform on dedicated runners
