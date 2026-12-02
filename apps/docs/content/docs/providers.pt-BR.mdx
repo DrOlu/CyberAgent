@@ -132,6 +132,8 @@ Ferramentas marcadas com ✓ conseguem continuar uma sessão existente em uma ex
 
 O CyberAgent armazena o identificador de sessão retornado pela ferramenta. Na próxima vez que o trabalho continuar na mesma tarefa, o runtime tenta retomar essa sessão; se não conseguir, inicia uma nova sessão e prossegue. O Pi armazena um caminho de arquivo de sessão local, portanto depende mais do computador e do arquivo originais.
 
+No Claude Code e no runtime integrado do Qoder CLI, quando uma execução de diretório local continua na mesma branch em um novo caminho de worktree, o Multica copia a transcrição anterior não vazia da sessão para o diretório de projeto do novo caminho antes de retomá-la (no Qoder, resolvendo `QODER_CONFIG_DIR`, `--config-dir` ou `~/.qoder`). O Qoder CN CLI, comandos personalizados do Qoder e transcrições vazias não são migrados e iniciam uma nova sessão.
+
 As regras de nova tentativa e retomada de sessão estão em [Execuções](/tasks#manual-retry).
 
 ## Configuração de MCP
