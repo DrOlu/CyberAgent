@@ -83,8 +83,6 @@ DeepSeek Harness 的模型目錄由執行時自身提供（`dsh --profile multic
 
 CyberAgent 儲存工具返回的會話標識。下次在同一任務中繼續工作時，執行時先嚐試恢復這段會話，恢復不了就新建會話接著執行。Pi 儲存的是本地會話檔案路徑，所以更依賴原來的電腦和檔案。
 
-對於 Claude Code 和內建 Qoder CLI 執行時，當本機目錄執行在新的工作樹路徑上繼續同一分支時，Multica 會在恢復會話前將先前的非空會話紀錄複製到新目錄對應的專案儲存位置（Qoder 依 `QODER_CONFIG_DIR`、`--config-dir`、`~/.qoder` 順序定位配置目錄）。Qoder CN CLI、自訂 Qoder 命令以及空會話紀錄不會遷移，而是開啟新會話。
-
 有關重試和會話恢復的規則，見 [執行](/tasks#手動重試)。
 
 ## MCP 配置
