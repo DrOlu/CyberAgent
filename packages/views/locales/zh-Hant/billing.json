@@ -352,7 +352,7 @@
   "launch": {
     "eyebrow": "Multica Pro · Business",
     "headline": "按成員付費，智慧體、執行環境不限數量",
-    "intro": "Multica Cloud 推出 Free、Pro 和 Business 三個方案。智慧體、執行環境和你手動發起的執行，在所有方案都不限量。",
+    "intro": "CyberAgent Cloud 推出 Free、Pro 和 Business 三個方案。智慧體、執行環境和你手動發起的執行，在所有方案都不限量。",
     "trial_title_other": "{{workspace}} 可以免費試用 {{count}} 天 Business",
     "trial_title_without_name_other": "這個工作區可以免費試用 {{count}} 天 Business",
     "trial_body": "不需要綁卡。私有專案、精細權限、團隊應用帳號都可以先用起來。",

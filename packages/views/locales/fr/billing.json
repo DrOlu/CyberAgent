@@ -364,7 +364,7 @@
   "launch": {
     "eyebrow": "Multica Pro · Business",
     "headline": "Un prix par membre. Agents et runtimes illimités.",
-    "intro": "Multica Cloud propose désormais trois offres : Free, Pro et Business. Les agents, les runtimes et les exécutions que vous lancez vous-même sont illimités dans toutes les offres.",
+    "intro": "CyberAgent Cloud propose désormais trois offres : Free, Pro et Business. Les agents, les runtimes et les exécutions que vous lancez vous-même sont illimités dans toutes les offres.",
     "trial_title_one": "{{workspace}} peut essayer Business gratuitement pendant {{count}} jour",
     "trial_title_other": "{{workspace}} peut essayer Business gratuitement pendant {{count}} jours",
     "trial_title_without_name_one": "Cet espace de travail peut essayer Business gratuitement pendant {{count}} jour",

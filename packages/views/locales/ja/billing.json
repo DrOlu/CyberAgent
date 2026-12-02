@@ -352,7 +352,7 @@
   "launch": {
     "eyebrow": "Multica Pro · Business",
     "headline": "メンバー単位の料金で、エージェントとランタイムは無制限",
-    "intro": "Multica Cloud に Free、Pro、Business の 3 つのプランが登場しました。エージェント、ランタイム、手動で開始した実行はどのプランでも無制限です。",
+    "intro": "CyberAgent Cloud に Free、Pro、Business の 3 つのプランが登場しました。エージェント、ランタイム、手動で開始した実行はどのプランでも無制限です。",
     "trial_title_other": "{{workspace}} は Business を {{count}} 日間無料でお試しいただけます",
     "trial_title_without_name_other": "このワークスペースは Business を {{count}} 日間無料でお試しいただけます",
     "trial_body": "カード登録は不要です。プライベートプロジェクト、メンバー単位のアクセス、チームのアプリアカウントをすぐに使えます。",

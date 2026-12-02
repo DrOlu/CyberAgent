@@ -388,7 +388,7 @@
   "launch": {
     "eyebrow": "Multica Pro · Business",
     "headline": "Оплата за участника. Агенты и среды выполнения без ограничений.",
-    "intro": "В Multica Cloud появились три тарифа: Free, Pro и Business. Агенты, среды выполнения и запуски, которые вы начинаете сами, не ограничены ни на одном тарифе.",
+    "intro": "В CyberAgent Cloud появились три тарифа: Free, Pro и Business. Агенты, среды выполнения и запуски, которые вы начинаете сами, не ограничены ни на одном тарифе.",
     "trial_title_one": "{{workspace}} может бесплатно попробовать Business {{count}} день",
     "trial_title_few": "{{workspace}} может бесплатно попробовать Business {{count}} дня",
     "trial_title_many": "{{workspace}} может бесплатно попробовать Business {{count}} дней",
