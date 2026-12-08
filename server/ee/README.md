@@ -1,10 +1,10 @@
 ## server/ee
 
 Server features that a later release may put behind a license key. Files here
-are covered by [LICENSE](./LICENSE), not by the Multica License. Under the
+are covered by [LICENSE](./LICENSE), not by the CyberAgent License. Under the
 current terms they are free to use and modify, including in self-hosted
 deployments, and hosting or embedding them for others needs a commercial
-license, as for the rest of Multica.
+license, as for the rest of CyberAgent.
 
 - **Dependency direction.** Code here may import open-source packages. Open-source
   code never imports `server/ee`; `internal/extension` checks this in

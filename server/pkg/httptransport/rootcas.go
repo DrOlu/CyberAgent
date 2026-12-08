@@ -10,7 +10,7 @@ import (
 	"sync"
 )
 
-// Extra trust roots for clients that talk to the Multica API.
+// Extra trust roots for clients that talk to the CyberAgent API.
 //
 // Go verifies TLS against the platform trust store on Windows and macOS and
 // never reads SSL_CERT_FILE there. Tools that put a TLS-intercepting proxy in

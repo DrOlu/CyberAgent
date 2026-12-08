@@ -8,8 +8,7 @@ import { useWorkspaceList } from "@multica/core/workspace";
 import { api } from "@multica/core/api";
 import { useHasOnboarded } from "@multica/core/paths";
 import { setCurrentWorkspace } from "@multica/core/platform";
-import { ThemeProvider, useTheme } from "@multica/ui/components/common/theme-provider";
-import { parseThemeMode } from "../../shared/window-chrome";
+import { ThemeProvider } from "@multica/ui/components/common/theme-provider";
 import { MulticaIcon } from "@multica/ui/components/common/multica-icon";
 import { Toaster } from "@multica/ui/components/ui/sonner";
 import { toast } from "sonner";
@@ -18,6 +17,7 @@ import { DesktopLoginPage } from "./pages/login";
 import { DesktopAuthRecoveryPage } from "./pages/auth-recovery";
 import { DesktopShell } from "./components/desktop-layout";
 import { DesktopAccountSwitchDialog } from "./components/account-switch-dialog";
+import { UpdateNotification } from "./components/update-notification";
 import { NativeContextMenu } from "./components/native-context-menu";
 import { IssueWindow } from "./components/issue-window";
 import { DesktopDevToolbar } from "./components/desktop-dev-toolbar";
@@ -523,15 +523,6 @@ function handleSessionExpired() {
   tearDownOnSessionExpiry(sessionTeardown);
 }
 
-function DesktopThemeSync() {
-  const { theme } = useTheme();
-  useEffect(() => {
-    const mode = parseThemeMode(theme);
-    if (mode) window.desktopAPI.setThemeMode?.(mode);
-  }, [theme]);
-  return null;
-}
-
 export default function App() {
   const { version, os } = window.desktopAPI.appInfo;
   const systemLocale = window.desktopAPI.systemLocale;
@@ -612,7 +603,6 @@ export default function App() {
   return (
     <MotionProvider>
       <ThemeProvider>
-        <DesktopThemeSync />
         <AppearanceSync />
         {runtimeConfigResult.ok ? (
           <CoreProvider
@@ -658,6 +648,7 @@ export default function App() {
           />
         )}
         <Toaster />
+        {windowContext.kind === "main" && <UpdateNotification />}
       </ThemeProvider>
     </MotionProvider>
   );
