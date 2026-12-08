@@ -354,6 +354,16 @@ open('.goreleaser.yml', 'w').write(text)
   _sed apps/web/features/landing/i18n/ja.ts '/question: "WeChat /d'
   _sed apps/web/features/landing/i18n/ko.ts '/question: "WeChat /d'
 
+  # landing components/shared.tsx: keep the display githubUrl constant
+  # pointed at the fork repo (DrOlu/CyberAgent). Upstream keeps it at
+  # multica-ai/multica; this file is NOT snapshotted, so every merge brings
+  # the upstream URL back and the structured-data JSON-LD (Organization
+  # .sameAs) renders the wrong repo. Scoped to this one display constant —
+  # github.com/multica-ai/multica stays functional everywhere else (see
+  # POLICY above).
+  _sed apps/web/features/landing/components/shared.tsx \
+    's|https://github\.com/multica-ai/multica|https://github.com/DrOlu/CyberAgent|g'
+
   # Landing structured-data test: upstream's structured-data.test.ts asserts
   # the upstream repo URL in the Organization.sameAs JSON-LD, but the fork's
   # landing components/shared.tsx points githubUrl at the fork repo
