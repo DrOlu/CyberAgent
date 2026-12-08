@@ -24,12 +24,18 @@ export function useDragClickGuard() {
   const disarm = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
+    // A release() timer scheduled by an in-flight drag callback can fire
+    // after vitest tears the jsdom environment down, where `window` no
+    // longer exists — that surfaced as an unhandled ReferenceError that
+    // failed an otherwise green suite (CI 2026-12-08).
+    if (typeof window === "undefined") return;
     window.removeEventListener("click", preventDefault, true);
   }, []);
   useEffect(() => disarm, [disarm]);
   return {
     arm: useCallback(() => {
       disarm();
+      if (typeof window === "undefined") return;
       window.addEventListener("click", preventDefault, true);
     }, [disarm]),
     release: useCallback(() => {
