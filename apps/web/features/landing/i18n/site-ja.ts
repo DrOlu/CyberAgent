@@ -44,7 +44,7 @@ export const jaSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
     },
     privacy: {
       title: "プライバシーポリシー",
-      description: "Multica が multica.ai と Multica Cloud で個人情報をどのように収集、利用、保護するか。",
+      description: "Multica が multica.ai と CyberAgent Cloud で個人情報をどのように収集、利用、保護するか。",
       ogTitle: "プライバシーポリシー — Multica",
       ogDescription: "Multica が個人情報をどのように収集、利用、保護するか。",
     },
@@ -134,7 +134,7 @@ export const jaSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
         runtimes: {
           title: "自分のマシンでも、クラウドでも",
           body: "コマンドひとつでノート PC やサーバーをつなぐと、Antigravity、Claude Code、Codex などのツールを自動検出。マネージドなクラウドサンドボックスでも動かせます。",
-          alt: "ランタイムのページ。2 台のマシンと Multica Cloud、それぞれで見つかったコーディングツールが並んでいる",
+          alt: "ランタイムのページ。2 台のマシンと CyberAgent Cloud、それぞれで見つかったコーディングツールが並んでいる",
         },
         workflows: {
           title: "ワークフローが、すべてのステップを引き継ぐ",

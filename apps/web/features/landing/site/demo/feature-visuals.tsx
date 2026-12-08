@@ -107,7 +107,7 @@ export function RuntimesVisual() {
     { name: "build-02", icon: Server, detail: copy.server, tools: ["Antigravity", "Claude Code", "Codex"], fresh: true },
     { name: copy.laptop, icon: Laptop, detail: copy.thisDevice, tools: ["Antigravity", "Cursor"] },
   ];
-  const cloud: Runtime[] = [{ name: "Multica Cloud", icon: Cloud, detail: copy.sandboxes, tools: ["Antigravity", "Claude Code", "Codex"] }];
+  const cloud: Runtime[] = [{ name: "CyberAgent Cloud", icon: Cloud, detail: copy.sandboxes, tools: ["Antigravity", "Claude Code", "Codex"] }];
   return (
     <Screen active="team">
       <PageHeader icon={Server} title={copy.title} filter={false}>
