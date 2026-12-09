@@ -138,6 +138,9 @@ const RUNTIME_PROVIDED = new Set([
   // unset, the static stacks in globals.css apply.
   "--font-ui",
   "--font-cjk",
+  // Appearance font-size preference; tokens.css typography defaults
+  // reference it as var(--font-scale, 1).
+  "--font-scale",
   // next/font-provided families referenced by the shared font stacks
   // (upstream renamed these when the landing redesign landed — the
   // variables remain part of the intended font architecture).
