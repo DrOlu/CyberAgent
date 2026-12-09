@@ -37,7 +37,7 @@ function extractWorkspaceSlug(returnTo: string | null): string | null {
 }
 
 /**
- * Parse `multica://apps/callback?...`, delivered by `/apps/return` after a
+ * Parse `cyberagent://apps/callback?...`, delivered by `/apps/return` after a
  * browser-based Connect App OAuth flow started from Desktop finishes.
  */
 export function parseAppConnectDeepLink(

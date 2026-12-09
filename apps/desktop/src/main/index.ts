@@ -203,7 +203,7 @@ if (process.platform !== "win32") {
 // Before anything can log: release builds write to stdout/stderr too.
 ignoreBrokenStdio();
 
-const PROTOCOL = "multica";
+const PROTOCOL = "cyberagent";
 const devLog = is.dev ? createBestEffortDevLog() : undefined;
 
 // Where the main process parks a freeze/crash breadcrumb until the next
@@ -412,7 +412,7 @@ function handleDeepLink(url: string): void {
     const parsed = new URL(url);
     if (parsed.protocol !== `${PROTOCOL}:`) return;
 
-    // multica://auth/callback?token=<jwt>&nonce=<nonce>
+    // cyberagent://auth/callback?token=<jwt>&nonce=<nonce>
     if (parsed.hostname === "auth" && parsed.pathname === "/callback") {
       const token = parsed.searchParams.get("token");
       const nonce = parsed.searchParams.get("nonce");
@@ -428,7 +428,7 @@ function handleDeepLink(url: string): void {
       return;
     }
 
-    // multica://invite/<invitationId>
+    // cyberagent://invite/<invitationId>
     // Dispatched from the web invite page when the user chooses "Open in
     // desktop app". The renderer opens the invite overlay — no tab, no
     // route persistence, so deep-linking the same invite twice stays safe.
@@ -438,7 +438,7 @@ function handleDeepLink(url: string): void {
       return;
     }
 
-    // multica://apps/callback?app_connected=<slug>&return_to=<path>
+    // cyberagent://apps/callback?app_connected=<slug>&return_to=<path>
     if (parsed.hostname === "apps" && parsed.pathname === "/callback") {
       const callback = parseAppConnectDeepLink(url);
       if (!callback) return;
@@ -462,7 +462,7 @@ function handleDeepLink(url: string): void {
       return;
     }
 
-    // multica://open/issue?url=… and multica://open/chat?url=…
+    // cyberagent://open/issue?url=… and cyberagent://open/chat?url=…
     if (
       parsed.hostname === "open" &&
       (parsed.pathname === "/issue" || parsed.pathname === "/chat")
@@ -865,10 +865,10 @@ function createIssueWindow(context: IssueWindowContext): void {
 // without fighting for the shared single-instance lock. The suffix is
 // appended to the app name + userData path, so each worktree gets its own
 // lock file. Default (no env var) keeps behavior unchanged — the common
-// single-worktree case still lands at "Multica Canary".
+// single-worktree case still lands at "CyberAgent Canary".
 const DEV_APP_NAME = process.env.DESKTOP_APP_SUFFIX
-  ? `Multica Canary ${process.env.DESKTOP_APP_SUFFIX}`
-  : "Multica Canary";
+  ? `CyberAgent Canary ${process.env.DESKTOP_APP_SUFFIX}`
+  : "CyberAgent Canary";
 
 if (is.dev) {
   app.setName(DEV_APP_NAME);
@@ -880,7 +880,7 @@ if (is.dev) {
   // to "Multica", but anchoring it here makes WM_CLASS ↔ StartupWMClass
   // (declared in electron-builder.yml) survive a regression in
   // productName / the build pipeline. Must run before requestSingleInstanceLock().
-  app.setName("Multica");
+  app.setName("CyberAgent");
 }
 
 // --- Protocol registration -----------------------------------------------
@@ -957,7 +957,7 @@ if (!gotTheLock) {
     });
 
     electronApp.setAppUserModelId(
-      is.dev ? "ai.multica.desktop.dev" : "ai.multica.desktop",
+      is.dev ? "ng.hyperspace.cyberagent.dev" : "ng.hyperspace.cyberagent",
     );
 
     // macOS: replace the default Electron dock icon with the bundled logo

@@ -1019,7 +1019,7 @@
       "git_name_hint": "Nom affiché dans la ligne Co-authored-by.",
       "git_name_placeholder": "Votre nom",
       "git_email_label": "E-mail de commit Git",
-      "git_email_hint": "Utilisez une adresse liée à votre hébergeur Git. Votre e-mail de connexion Multica n'est jamais utilisé automatiquement.",
+      "git_email_hint": "Utilisez une adresse liée à votre hébergeur Git. Votre e-mail de connexion CyberAgent n'est jamais utilisé automatiquement.",
       "git_email_placeholder": "you@example.com",
       "preview_label": "Aperçu de la signature",
       "toast_connected": "Identité GitHub associée",
