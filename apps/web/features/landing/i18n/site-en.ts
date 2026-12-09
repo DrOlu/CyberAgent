@@ -50,6 +50,12 @@ export const enSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
       ogTitle: "Privacy Policy — CyberAgent",
       ogDescription: "How CyberAgent collects, uses, and protects personal information.",
     },
+    terms: {
+      title: "Terms of Service",
+      description: "The terms that apply to your use of the CyberAgent service hosted on multica.ai and CyberAgent Cloud.",
+      ogTitle: "Terms of Service — CyberAgent",
+      ogDescription: "The terms that apply to your use of CyberAgent.",
+    },
   },
   site: {
     nav: {
@@ -72,6 +78,7 @@ export const enSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
       security: "Security",
       licensing: "Licensing",
       privacy: "Privacy",
+      terms: "Terms",
     },
     header: {
       home: "CyberAgent home",

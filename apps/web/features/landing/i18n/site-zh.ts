@@ -47,6 +47,12 @@ export const zhSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
       ogTitle: "隐私政策 — CyberAgent",
       ogDescription: "CyberAgent 如何收集、使用和保护个人信息。",
     },
+    terms: {
+      title: "服务条款",
+      description: "适用于在 multica.ai 和 CyberAgent Cloud 上托管的 CyberAgent 服务的使用条款。",
+      ogTitle: "服务条款 — CyberAgent",
+      ogDescription: "适用于 CyberAgent 服务的使用条款。",
+    },
   },
   site: {
     nav: {
@@ -69,6 +75,7 @@ export const zhSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
       security: "安全",
       licensing: "许可协议",
       privacy: "隐私政策",
+      terms: "服务条款",
     },
     header: {
       home: "CyberAgent 首页",
