@@ -189,10 +189,26 @@ describe("attachment.css under the system reduced-motion setting", () => {
     expect(attachmentCss).toMatch(/\.image-uploading\s*\{\s*opacity:\s*0\.5;/);
   });
 
-  it("flags the upload pulse without its reduced rule", () => {
-    const withoutReduced = attachmentCss.replace(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^}]*\}\s*\}/, "");
+  // Ported from upstream (MUL-10899 #12394): attachment.css is NOT
+  // snapshot-frozen, so it tracks upstream, and this section must track it
+  // too. The reducedMotionRanges strip (unlike a single regex replace)
+  // removes every @media block regardless of how many rules it holds.
+  // When upstream adds a new animated class to attachment.css, update the
+  // expected list here to match upstream's copy of this test.
+  it("flags the upload pulse and progress sweep without their reduced rules", () => {
+    const ranges = reducedMotionRanges(attachmentCss);
+    let withoutReduced = "";
+    let cursor = 0;
+    for (const [start, end] of ranges) {
+      withoutReduced += attachmentCss.slice(cursor, start);
+      cursor = end;
+    }
+    withoutReduced += attachmentCss.slice(cursor);
     expect(withoutReduced).not.toContain("prefers-reduced-motion");
-    expect(stillMoving(withoutReduced)).toEqual([".image-uploading"]);
+    expect(stillMoving(withoutReduced)).toEqual([
+      ".image-uploading",
+      ".upload-progress-bar-fill",
+    ]);
   });
 });
 

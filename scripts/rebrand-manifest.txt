@@ -151,7 +151,11 @@ packages/ui/components/common/multica-icon.tsx
 packages/ui/styles/base.css
 # Audits base.css's animation set (hardcoded class lists); keep it in lockstep
 # with the snapshotted base.css — upstream's copy expects upstream's classes
-# and fails CI in the fork.
+# and fails CI in the fork. NOTE: the attachment.css section of this test
+# audits a NON-frozen stylesheet that tracks upstream, so that section must
+# be ported from upstream whenever upstream changes editor stylesheets
+# (2026-12-09 CI failure run 48426336623: stale single-regex strip broke on
+# attachment.css's multi-rule reduced-motion block from MUL-10899 #12394).
 packages/ui/styles/reduced-motion.test.ts
 packages/ui/styles/tokens.css
 packages/views/auth/login-page.test.tsx
