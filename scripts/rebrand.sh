@@ -420,6 +420,12 @@ open('.goreleaser.yml', 'w').write(text)
   # issue-deep-link tests (CI run 42672933737).
   _sed apps/desktop/src/shared/issue-deep-link.ts 's|"multica:"|"cyberagent:"|g'
 
+  # Same trap, new file (upstream MUL-11059-era app-connect flow, CI run
+  # 48431870563): parseAppConnectDeepLink compares URL.protocol (bare scheme
+  # + ":") while the blanket rule above rebrands its tests and doc comment
+  # to cyberagent://. Keep the parser in step with the registered scheme.
+  _sed apps/desktop/src/shared/app-connect-deep-link.ts 's|"multica:"|"cyberagent:"|g'
+
   # packages/views builds the Desktop auth-callback deep link for apps/web
   # (buildDesktopCallbackUrl). It must match the desktop's registered scheme
   # (cyberagent) — upstream syncs restore `multica://` here and the apps/web

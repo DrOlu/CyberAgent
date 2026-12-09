@@ -46,7 +46,7 @@ export function parseAppConnectDeepLink(
   try {
     const link = new URL(value);
     if (
-      link.protocol !== "multica:" ||
+      link.protocol !== "cyberagent:" ||
       link.host !== "apps" ||
       link.pathname !== "/callback"
     ) {
