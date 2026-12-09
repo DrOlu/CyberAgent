@@ -52,13 +52,24 @@ import { APP_MENU_COMMAND_CHANNEL, type AppMenuCommand } from "../shared/app-men
 import {
   sanitizeTrayActiveTasks,
   TRAY_ACTIVE_TASKS_REPORT_CHANNEL,
+  TRAY_CANCEL_TASK_CHANNEL,
+  TRAY_CANCEL_TASK_RESULT_CHANNEL,
+  TRAY_POPOVER_ACTION_CHANNEL,
+  TRAY_POPOVER_GET_STATE_CHANNEL,
+  TRAY_POPOVER_HIDE_CHANNEL,
+  TRAY_POPOVER_RESIZE_CHANNEL,
   type TrayActiveTaskSummary,
+  type TrayPopoverAction,
 } from "../shared/daemon-tray";
 import {
   setupApplicationMenu,
   type ApplicationMenuController,
 } from "./app-menu";
 import { setupDaemonTray, type DaemonTrayController } from "./daemon-tray";
+import {
+  createTrayPopoverWindowController,
+  type TrayPopoverWindowController,
+} from "./tray-popover-window";
 import { createRendererWebPreferences } from "./renderer-web-preferences";
 import { getAppVersion } from "./app-version";
 import { loadRuntimeConfig } from "./runtime-config-loader";
@@ -108,6 +119,10 @@ import {
   AUTH_SESSION_STATE_CHANNEL,
   parseAuthSessionUserId,
 } from "../shared/auth-session";
+import {
+  APP_CONNECT_CALLBACK_CHANNEL,
+  parseAppConnectDeepLink,
+} from "../shared/app-connect-deep-link";
 import {
   MAIN_RENDERER_CHANNEL_STATE_CHANNEL,
   MainRendererMessageQueue,
@@ -188,7 +203,7 @@ if (process.platform !== "win32") {
 // Before anything can log: release builds write to stdout/stderr too.
 ignoreBrokenStdio();
 
-const PROTOCOL = "cyberagent";
+const PROTOCOL = "multica";
 const devLog = is.dev ? createBestEffortDevLog() : undefined;
 
 // Where the main process parks a freeze/crash breadcrumb until the next
@@ -200,6 +215,7 @@ function freezeBreadcrumbPath(): string {
 
 const mainWindows = new MainWindowRegistry<BrowserWindow>();
 const issueWindows = new Set<BrowserWindow>();
+const issueWindowPaths = new WeakMap<BrowserWindow, string>();
 const authSessionCoordinator = new AuthSessionCoordinator<BrowserWindow>(
   (window) => {
     issueWindows.delete(window);
@@ -220,6 +236,7 @@ let authSessionGeneration = 0;
 let currentThemeMode: ThemeMode = "system";
 let appMenuController: ApplicationMenuController | null = null;
 let daemonTrayController: DaemonTrayController | null = null;
+let trayPopoverController: TrayPopoverWindowController | null = null;
 
 function themePreferencesFile(): string {
   return themePreferencesPath(app.getPath("userData"));
@@ -382,6 +399,7 @@ function freezeWindowSession(): void {
 function applyUnreadBadge(): void {
   let count = 0;
   for (const value of unreadBadgeCounts.values()) count += value;
+  daemonTrayController?.setUnreadInboxCount(count);
   if (process.platform === "darwin") {
     app.dock?.setBadge(count === 0 ? "" : count > 99 ? "99+" : String(count));
   } else {
@@ -394,7 +412,7 @@ function handleDeepLink(url: string): void {
     const parsed = new URL(url);
     if (parsed.protocol !== `${PROTOCOL}:`) return;
 
-    // cyberagent://auth/callback?token=<jwt>&nonce=<nonce>
+    // multica://auth/callback?token=<jwt>&nonce=<nonce>
     if (parsed.hostname === "auth" && parsed.pathname === "/callback") {
       const token = parsed.searchParams.get("token");
       const nonce = parsed.searchParams.get("nonce");
@@ -410,7 +428,7 @@ function handleDeepLink(url: string): void {
       return;
     }
 
-    // cyberagent://invite/<invitationId>
+    // multica://invite/<invitationId>
     // Dispatched from the web invite page when the user chooses "Open in
     // desktop app". The renderer opens the invite overlay — no tab, no
     // route persistence, so deep-linking the same invite twice stays safe.
@@ -420,7 +438,31 @@ function handleDeepLink(url: string): void {
       return;
     }
 
-    // cyberagent://open/issue?url=… and cyberagent://open/chat?url=…
+    // multica://apps/callback?app_connected=<slug>&return_to=<path>
+    if (parsed.hostname === "apps" && parsed.pathname === "/callback") {
+      const callback = parseAppConnectDeepLink(url);
+      if (!callback) return;
+      const returnPath = callback.returnTo?.split("?")[0] ?? null;
+      if (returnPath) {
+        for (const issueWindow of issueWindows) {
+          if (
+            !issueWindow.isDestroyed() &&
+            issueWindowPaths.get(issueWindow) === returnPath
+          ) {
+            focusWindow(issueWindow);
+            issueWindow.webContents.send(APP_CONNECT_CALLBACK_CHANNEL, callback);
+            return;
+          }
+        }
+      }
+      const target = callback.workspaceSlug
+        ? mainWindows.findByWorkspace(callback.workspaceSlug)
+        : null;
+      dispatchToMainRenderer(APP_CONNECT_CALLBACK_CHANNEL, callback, target);
+      return;
+    }
+
+    // multica://open/issue?url=… and multica://open/chat?url=…
     if (
       parsed.hostname === "open" &&
       (parsed.pathname === "/issue" || parsed.pathname === "/chat")
@@ -592,6 +634,7 @@ function createMainWindow(saved: WindowState = {}): BrowserWindow {
     ),
   });
   mainWindows.add(window, workspaceSlug);
+  daemonTrayController?.setCanStopTask(mainWindows.size > 0);
   authSessionCoordinator.registerMainWindow(window);
 
   // Persist bounds on resize/move (debounced) so the next launch restores
@@ -610,6 +653,7 @@ function createMainWindow(saved: WindowState = {}): BrowserWindow {
   window.on("closed", () => {
     daemonTrayController?.clearWindowTasks(windowId);
     mainWindows.remove(window);
+    daemonTrayController?.setCanStopTask(mainWindows.size > 0);
     authSessionCoordinator.unregisterMainWindow(window);
     mainRendererMessages.release(window, mainWindows.mostRecent());
     if (unreadBadgeCounts.delete(window)) applyUnreadBadge();
@@ -751,6 +795,7 @@ function createIssueWindow(context: IssueWindowContext): void {
   });
 
   issueWindows.add(window);
+  issueWindowPaths.set(window, context.path);
   authSessionCoordinator.registerIssueWindow(window);
   window.on("closed", () => {
     issueWindows.delete(window);
@@ -820,10 +865,10 @@ function createIssueWindow(context: IssueWindowContext): void {
 // without fighting for the shared single-instance lock. The suffix is
 // appended to the app name + userData path, so each worktree gets its own
 // lock file. Default (no env var) keeps behavior unchanged — the common
-// single-worktree case still lands at "CyberAgent Canary".
+// single-worktree case still lands at "Multica Canary".
 const DEV_APP_NAME = process.env.DESKTOP_APP_SUFFIX
-  ? `CyberAgent Canary ${process.env.DESKTOP_APP_SUFFIX}`
-  : "CyberAgent Canary";
+  ? `Multica Canary ${process.env.DESKTOP_APP_SUFFIX}`
+  : "Multica Canary";
 
 if (is.dev) {
   app.setName(DEV_APP_NAME);
@@ -835,7 +880,7 @@ if (is.dev) {
   // to "Multica", but anchoring it here makes WM_CLASS ↔ StartupWMClass
   // (declared in electron-builder.yml) survive a regression in
   // productName / the build pipeline. Must run before requestSingleInstanceLock().
-  app.setName("CyberAgent");
+  app.setName("Multica");
 }
 
 // --- Protocol registration -----------------------------------------------
@@ -912,7 +957,7 @@ if (!gotTheLock) {
     });
 
     electronApp.setAppUserModelId(
-      is.dev ? "ng.hyperspace.cyberagent.dev" : "ng.hyperspace.cyberagent",
+      is.dev ? "ai.multica.desktop.dev" : "ai.multica.desktop",
     );
 
     // macOS: replace the default Electron dock icon with the bundled logo
@@ -1262,12 +1307,18 @@ if (!gotTheLock) {
     };
 
     const openTaskFromTray = (task: TrayActiveTaskSummary) => {
+      if (!task.path || !task.workspaceSlug) {
+        focusOrCreateMainWindow();
+        return;
+      }
       const target = mainWindows.findByWorkspace(task.workspaceSlug);
       dispatchToMainRenderer(
         WORKSPACE_OPEN_PATH_CHANNEL,
         { path: task.path, navigate: true },
         target,
       );
+      const win = target ?? mainWindows.mostRecent();
+      if (win && !win.isDestroyed()) focusWindow(win);
     };
 
     const focusOrCreateMainWindow = () => {
@@ -1312,6 +1363,9 @@ if (!gotTheLock) {
       {
         onStatusChange: (status) => {
           daemonTrayController?.setStatus(status);
+        },
+        onPrefsChange: (prefs) => {
+          daemonTrayController?.setShowTaskCount(Boolean(prefs.showTrayTaskCount));
         },
       },
     );
@@ -1379,13 +1433,167 @@ if (!gotTheLock) {
       },
     });
 
+    const focusAndDispatchAppMenuCommand = (command: AppMenuCommand) => {
+      const win = ensureMainWindow();
+      if (win) focusWindow(win);
+      dispatchToMainRenderer(APP_MENU_COMMAND_CHANNEL, command, win);
+    };
+
+    let trayCancelRequestSeq = 0;
+    const pendingTrayCancels = new Map<
+      string,
+      { resolve: (ok: boolean) => void; timer: ReturnType<typeof setTimeout> }
+    >();
+    const settleTrayCancel = (requestId: string, ok: boolean) => {
+      const entry = pendingTrayCancels.get(requestId);
+      if (!entry) return;
+      pendingTrayCancels.delete(requestId);
+      clearTimeout(entry.timer);
+      entry.resolve(ok);
+      if (ok) {
+        void daemonController.getStatus().then((status) => {
+          daemonTrayController?.setStatus(status);
+        });
+      }
+    };
+
+    ipcMain.on(TRAY_CANCEL_TASK_RESULT_CHANNEL, (_event, raw: unknown) => {
+      if (!raw || typeof raw !== "object") return;
+      const obj = raw as Record<string, unknown>;
+      if (typeof obj.requestId !== "string") return;
+      settleTrayCancel(obj.requestId, obj.ok === true);
+    });
+
+    const stopTaskFromTray = (
+      taskId: string,
+      workspaceSlug?: string,
+    ): Promise<boolean> => {
+      const target =
+        (workspaceSlug ? mainWindows.findByWorkspace(workspaceSlug) : null) ??
+        mainWindows.mostRecent();
+      if (!target || target.isDestroyed()) return Promise.resolve(false);
+      const requestId = `tray-cancel-${++trayCancelRequestSeq}`;
+      return new Promise<boolean>((resolve) => {
+        const timer = setTimeout(() => settleTrayCancel(requestId, false), 10_000);
+        pendingTrayCancels.set(requestId, { resolve, timer });
+        mainRendererMessages.enqueue(target, TRAY_CANCEL_TASK_CHANNEL, {
+          requestId,
+          taskId,
+          ...(workspaceSlug ? { workspaceSlug } : {}),
+        });
+      });
+    };
+
+    // Custom menu bar Popover is macOS-only: Linux AppIndicator requires a
+    // native `setContextMenu` (click/right-click events are unsupported), and
+    // Windows/Linux keep their native focus-on-click + clean window-all-closed
+    // quit lifecycle without a hidden popover window holding the process alive.
+    const enableTrayPopover = process.platform === "darwin";
+
+    if (enableTrayPopover) {
+      trayPopoverController = createTrayPopoverWindowController({
+        preloadPath: join(__dirname, "../preload/index.js"),
+        getSystemLocale,
+        getState: () =>
+          daemonTrayController?.getPopoverState() ?? {
+            appName: app.getName(),
+            locale: getEffectiveLocale(),
+            isDark: isSystemTrayDark(),
+            status: { state: "installing_cli" },
+            activeCount: 0,
+            activeTasks: [],
+            recentTasks: [],
+            unreadInboxCount: 0,
+            updateState: { status: "idle" },
+            canStopTask: mainWindows.size > 0,
+          },
+        loadContent: (win) => loadRenderer(win),
+      });
+
+      ipcMain.handle(TRAY_POPOVER_GET_STATE_CHANNEL, () =>
+        daemonTrayController?.getPopoverState(),
+      );
+      ipcMain.on(TRAY_POPOVER_RESIZE_CHANNEL, (_event, height: unknown) => {
+        if (typeof height === "number") {
+          trayPopoverController?.resize(height);
+        }
+      });
+      ipcMain.on(TRAY_POPOVER_HIDE_CHANNEL, () => {
+        trayPopoverController?.hide();
+      });
+      ipcMain.handle(
+        TRAY_POPOVER_ACTION_CHANNEL,
+        async (_event, rawAction: unknown): Promise<boolean | void> => {
+          if (!rawAction || typeof rawAction !== "object") return;
+          const action = rawAction as TrayPopoverAction;
+          switch (action.type) {
+            case "focus-app":
+              trayPopoverController?.hide();
+              focusOrCreateMainWindow();
+              return;
+            case "open-task":
+              trayPopoverController?.hide();
+              if (action.task) openTaskFromTray(action.task);
+              return;
+            case "stop-task":
+              if (typeof action.taskId === "string" && action.taskId.trim()) {
+                return stopTaskFromTray(action.taskId.trim(), action.workspaceSlug);
+              }
+              return false;
+            case "new-issue":
+              trayPopoverController?.hide();
+              focusAndDispatchAppMenuCommand("new-issue");
+              return;
+            case "open-inbox":
+              trayPopoverController?.hide();
+              focusAndDispatchAppMenuCommand("go-inbox");
+              return;
+            case "open-daemon-settings":
+              trayPopoverController?.hide();
+              focusAndDispatchAppMenuCommand("open-daemon-panel");
+              return;
+            case "open-daemon-logs":
+              trayPopoverController?.hide();
+              focusAndDispatchAppMenuCommand("open-daemon-logs");
+              return;
+            case "new-workspace-window":
+              trayPopoverController?.hide();
+              openNewWorkspaceWindow(null);
+              return;
+            case "start-daemon":
+              void daemonController.start();
+              return;
+            case "restart-daemon":
+              void daemonController.restart();
+              return;
+            case "stop-daemon":
+              void daemonController.stop();
+              return;
+            case "check-for-updates":
+              trayPopoverController?.hide();
+              handleCheckForUpdates();
+              return;
+            case "install-update":
+              trayPopoverController?.hide();
+              handleInstallUpdate();
+              return;
+            case "quit":
+              trayPopoverController?.hide();
+              app.quit();
+              return;
+          }
+        },
+      );
+    }
+
     daemonTrayController = setupDaemonTray({
       appName: app.getName(),
       initialLocale: getEffectiveLocale(),
       initialIsDark: isSystemTrayDark(),
+      initialShowTaskCount: false,
       onFocusApp: focusOrCreateMainWindow,
       onOpenTask: openTaskFromTray,
-      onOpenDaemonMonitor: () => dispatchAppMenuCommand("open-daemon-panel"),
+      onOpenDaemonMonitor: () => focusAndDispatchAppMenuCommand("open-daemon-logs"),
       onNewWorkspaceWindow: () => openNewWorkspaceWindow(null),
       onStartDaemon: () => {
         void daemonController.start();
@@ -1399,6 +1607,18 @@ if (!gotTheLock) {
       onCheckForUpdates: handleCheckForUpdates,
       onInstallUpdate: handleInstallUpdate,
       onQuit: () => app.quit(),
+      ...(enableTrayPopover
+        ? {
+            onTogglePopover: (bounds) => trayPopoverController?.toggle(bounds),
+            onHidePopover: () => trayPopoverController?.hide(),
+            onStateChange: (state) => trayPopoverController?.pushState(state),
+          }
+        : {}),
+    });
+    daemonTrayController.setCanStopTask(mainWindows.size > 0);
+    applyUnreadBadge();
+    void daemonController.getPrefs().then((prefs) => {
+      daemonTrayController?.setShowTaskCount(Boolean(prefs.showTrayTaskCount));
     });
     void daemonController.getStatus().then((status) => {
       daemonTrayController?.setStatus(status);
@@ -1416,6 +1636,11 @@ if (!gotTheLock) {
       freezeWindowSession();
     });
     app.on("will-quit", () => {
+      for (const [reqId] of pendingTrayCancels) {
+        settleTrayCancel(reqId, false);
+      }
+      trayPopoverController?.destroy();
+      trayPopoverController = null;
       daemonTrayController?.destroy();
       daemonTrayController = null;
     });
