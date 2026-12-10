@@ -700,7 +700,7 @@
       "channels": "消息渠道",
       "workflows": "工作流",
       "voice_input": "语音输入",
-      "multica_mcp": "Multica MCP"
+      "multica_mcp": "CyberAgent MCP"
     },
     "groups": {
       "personal": "个人",
@@ -2438,7 +2438,7 @@
     "disconnect": "断开",
     "disconnect_dialog": {
       "title": "断开客户端连接？",
-      "description": "{{name}} 将立即失去 Multica MCP 访问权限。",
+      "description": "{{name}} 将立即失去 CyberAgent MCP 访问权限。",
       "cancel": "取消",
       "confirm": "断开"
     },
@@ -2449,7 +2449,7 @@
     "connect_description": "支持标准 MCP OAuth 2.1，复制端点后在客户端登录即可自动授权，无需管理静态密钥。",
     "oauth_badge": "OAuth 2.1 免密钥",
     "oauth_hint": {
-      "claude": "在终端执行后运行 /mcp，浏览器将自动打开 Multica 授权确认页。",
+      "claude": "在终端执行后运行 /mcp，浏览器将自动打开 CyberAgent 授权确认页。",
       "codex": "粘贴到 ~/.codex/config.toml，首次连接时在浏览器完成授权。",
       "cursor": "点击 \"添加到 Cursor\" 或写入 mcp.json，连接时通过浏览器授权。",
       "claude_ai": "在 Claude.ai → Settings → Connectors → Add custom connector 中填入此 URL。",

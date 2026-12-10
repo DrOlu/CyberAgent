@@ -103,7 +103,7 @@ func normalizeClientHeader(raw string) string {
 	case "cursor", "cursor-ide", "cursor-agent":
 		return "Cursor"
 	case "multica-cli-mcp":
-		return "Multica CLI"
+		return "CyberAgent CLI"
 	default:
 		return sanitizeLabel(s)
 	}

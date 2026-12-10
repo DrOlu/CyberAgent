@@ -2460,7 +2460,7 @@
     "disconnect": "Disconnect",
     "disconnect_dialog": {
       "title": "Disconnect client?",
-      "description": "{{name}} will immediately lose access to Multica MCP.",
+      "description": "{{name}} will immediately lose access to CyberAgent MCP.",
       "cancel": "Cancel",
       "confirm": "Disconnect"
     },

@@ -2471,7 +2471,7 @@
     "connect_description": "Connexion via MCP OAuth 2.1 standard : autorisez dans votre navigateur, sans clé statique à copier.",
     "oauth_badge": "OAuth 2.1 · Sans clé",
     "oauth_hint": {
-      "claude": "Lancez /mcp après l’ajout : votre navigateur ouvrira la page d’autorisation Multica.",
+      "claude": "Lancez /mcp après l’ajout : votre navigateur ouvrira la page d’autorisation CyberAgent.",
       "codex": "Collez dans ~/.codex/config.toml puis connectez-vous dans le navigateur.",
       "cursor": "Cliquez sur Ajouter à Cursor ou ajoutez-le à mcp.json, puis autorisez dans le navigateur.",
       "claude_ai": "Collez cette URL dans Claude.ai → Settings → Connectors → Add custom connector.",
