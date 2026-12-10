@@ -158,6 +158,11 @@ packages/ui/styles/base.css
 # attachment.css's multi-rule reduced-motion block from MUL-10899 #12394).
 packages/ui/styles/reduced-motion.test.ts
 packages/ui/styles/tokens.css
+# Value-drift guard: docs/theming.md tracks upstream and its generated table
+# is checked against the CSS by packages/views/common/theme-variables.test.ts
+# — when upstream changes a token VALUE, port it into this frozen copy or
+# that test fails (2026-12-10: --floating-shadow light/dark, CI run
+# 48434452049; earlier: 11 shadow/ease/z-index tokens, commit 82b96be).
 packages/views/auth/login-page.test.tsx
 
 # Help-launcher + feedback modal — CyberAgent-owned destination URLs
