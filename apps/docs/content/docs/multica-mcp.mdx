@@ -1,15 +1,15 @@
 ---
-title: Multica MCP
-description: Connect external AI coding tools and MCP clients to your Multica workspace with OAuth 2.1, curated tools, read-only resources, and audit logs.
+title: CyberAgent MCP
+description: Connect external AI coding tools and MCP clients to your CyberAgent workspace with OAuth 2.1, curated tools, read-only resources, and audit logs.
 ---
 
 import { Callout } from "fumadocs-ui/components/callout";
 
-Multica exposes a public **Streamable HTTP MCP server** so external AI coding tools and harnesses — including OpenCode, Claude Code, Codex, Cursor, Claude.ai, Windsurf, Cline, and custom MCP clients — can read and act on issues, docs, projects, agents, and squads in your workspace.
+CyberAgent exposes a public **Streamable HTTP MCP server** so external AI coding tools and harnesses — including OpenCode, Claude Code, Codex, Cursor, Claude.ai, Windsurf, Cline, and custom MCP clients — can read and act on issues, docs, projects, agents, and squads in your workspace.
 
 ## Endpoint URL
 
-Open **Settings → Multica MCP** in your workspace to copy your workspace-locked endpoint URL:
+Open **Settings → CyberAgent MCP** in your workspace to copy your workspace-locked endpoint URL:
 
 ```text
 https://api.multica.ai/w/<workspace-slug>/mcp
@@ -17,11 +17,11 @@ https://api.multica.ai/w/<workspace-slug>/mcp
 
 - `/w/<workspace-slug>/mcp` locks the connection to a single workspace (recommended).
 - `/mcp` lets you pick a workspace during browser authorization.
-- On self-hosted deployments, replace `https://api.multica.ai` with your public Multica URL (`MULTICA_PUBLIC_URL` or your single-domain web origin).
+- On self-hosted deployments, replace `https://api.multica.ai` with your public CyberAgent URL (`MULTICA_PUBLIC_URL` or your single-domain web origin).
 
 ## Connect with OAuth 2.1 (recommended)
 
-Multica implements standard MCP **OAuth 2.1** — RFC 9728 Protected Resource Metadata, RFC 8414 Authorization Server Metadata, RFC 7591 Dynamic Client Registration (supporting HTTPS, loopback `http://127.0.0.1` / `localhost`, and RFC 8252 custom native schemes), PKCE `S256`, and refresh token rotation with reuse detection. On first connection, your client opens Multica in the browser so you can choose workspace and read-only or read/write access with no static key to copy.
+CyberAgent implements standard MCP **OAuth 2.1** — RFC 9728 Protected Resource Metadata, RFC 8414 Authorization Server Metadata, RFC 7591 Dynamic Client Registration (supporting HTTPS, loopback `http://127.0.0.1` / `localhost`, and RFC 8252 custom native schemes), PKCE `S256`, and refresh token rotation with reuse detection. On first connection, your client opens CyberAgent in the browser so you can choose workspace and read-only or read/write access with no static key to copy.
 
 ### Generic MCP JSON (OpenCode, Windsurf, Cline, Cursor, custom harnesses)
 
@@ -54,7 +54,7 @@ url = "https://api.multica.ai/w/<workspace-slug>/mcp"
 
 ### Cursor and Claude.ai
 
-- **Cursor**: click **Add to Cursor** in **Settings → Multica MCP** or paste the generic JSON snippet into `mcp.json`.
+- **Cursor**: click **Add to Cursor** in **Settings → CyberAgent MCP** or paste the generic JSON snippet into `mcp.json`.
 - **Claude.ai**: open **Settings → Connectors → Add custom connector** and paste your endpoint URL.
 
 ### Local CLI (stdio)
@@ -67,7 +67,7 @@ multica mcp --workspace <workspace-slug>
 
 ## Static token fallback (headless or scripts)
 
-For CI jobs, scripts, or clients without browser OAuth support, expand **Headless or script environment? Use a static token** under **Settings → Multica MCP**. Multica mints a workspace-scoped `mul_` token limited to `mcp:read` (read-only) or `mcp:read` + `mcp:write` (read & write). The token cannot access general REST APIs or other workspaces.
+For CI jobs, scripts, or clients without browser OAuth support, expand **Headless or script environment? Use a static token** under **Settings → CyberAgent MCP**. CyberAgent mints a workspace-scoped `mul_` token limited to `mcp:read` (read-only) or `mcp:read` + `mcp:write` (read & write). The token cannot access general REST APIs or other workspaces.
 
 ```json
 {
@@ -83,7 +83,7 @@ For CI jobs, scripts, or clients without browser OAuth support, expand **Headles
 ```
 
 <Callout type="warning">
-Static MCP tokens are shown only once. Never commit them to repositories or share them in logs. Revoke leaked tokens immediately under **Settings → Multica MCP**.
+Static MCP tokens are shown only once. Never commit them to repositories or share them in logs. Revoke leaked tokens immediately under **Settings → CyberAgent MCP**.
 </Callout>
 
 ## Curated tools and MCP Resources
@@ -98,7 +98,7 @@ All tool calls enforce your workspace membership, private project/doc access rul
 
 ### Read-only MCP Resources
 
-Clients that support `@`-mentions or resource browsing can read Multica entities directly as Markdown via `resources/templates/list`, `resources/list` (top 20 active items), and `resources/read`:
+Clients that support `@`-mentions or resource browsing can read CyberAgent entities directly as Markdown via `resources/templates/list`, `resources/list` (top 20 active items), and `resources/read`:
 
 - `multica://w/{slug}/issues/{identifier}` — issue metadata, description, pinned comments, and recent discussion summaries
 - `multica://w/{slug}/docs/{id}` — document metadata and full Markdown content
@@ -106,8 +106,8 @@ Clients that support `@`-mentions or resource browsing can read Multica entities
 
 ## Connected clients and audit log
 
-- **Connected clients**: **Settings → Multica MCP → Connect** lists both OAuth 2.1 grants and MCP static tokens in one place. Clicking **Disconnect** immediately revokes the grant and all associated access and refresh tokens.
-- **Audit log**: **Settings → Multica MCP → Audit log** records external MCP tool calls and resource reads for the last 30 days. Every member can inspect their own invocations; workspace **Owners** and **Admins** can switch to the **Workspace** scope and filter by client or status (`ok`, `scope_denied`, `error`). Click any row to view diagnostic metadata; request payloads, response bodies, and credentials are never stored.
+- **Connected clients**: **Settings → CyberAgent MCP → Connect** lists both OAuth 2.1 grants and MCP static tokens in one place. Clicking **Disconnect** immediately revokes the grant and all associated access and refresh tokens.
+- **Audit log**: **Settings → CyberAgent MCP → Audit log** records external MCP tool calls and resource reads for the last 30 days. Every member can inspect their own invocations; workspace **Owners** and **Admins** can switch to the **Workspace** scope and filter by client or status (`ok`, `scope_denied`, `error`). Click any row to view diagnostic metadata; request payloads, response bodies, and credentials are never stored.
 
 ## Next steps
 

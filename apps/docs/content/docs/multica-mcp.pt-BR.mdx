@@ -1,15 +1,15 @@
 ---
-title: Multica MCP
-description: Conecte ferramentas externas de código com IA e clientes MCP ao seu workspace Multica com OAuth 2.1, ferramentas selecionadas, recursos somente leitura e registro de auditoria.
+title: CyberAgent MCP
+description: Conecte ferramentas externas de código com IA e clientes MCP ao seu workspace CyberAgent com OAuth 2.1, ferramentas selecionadas, recursos somente leitura e registro de auditoria.
 ---
 
 import { Callout } from "fumadocs-ui/components/callout";
 
-O Multica expõe um **servidor MCP Streamable HTTP** público para que ferramentas externas — como OpenCode, Claude Code, Codex, Cursor, Claude.ai, Windsurf, Cline e clientes MCP personalizados — leiam e atuem sobre issues, documentos, projetos, agentes e squads do seu workspace.
+O CyberAgent expõe um **servidor MCP Streamable HTTP** público para que ferramentas externas — como OpenCode, Claude Code, Codex, Cursor, Claude.ai, Windsurf, Cline e clientes MCP personalizados — leiam e atuem sobre issues, documentos, projetos, agentes e squads do seu workspace.
 
 ## URL do endpoint
 
-Abra **Configurações → Multica MCP** no seu workspace para copiar a URL vinculada ao workspace:
+Abra **Configurações → CyberAgent MCP** no seu workspace para copiar a URL vinculada ao workspace:
 
 ```text
 https://api.multica.ai/w/<workspace-slug>/mcp
@@ -21,7 +21,7 @@ https://api.multica.ai/w/<workspace-slug>/mcp
 
 ## Conectar com OAuth 2.1 (recomendado)
 
-O Multica implementa o padrão MCP **OAuth 2.1** — RFC 9728 Protected Resource Metadata, RFC 8414 Authorization Server Metadata, RFC 7591 Dynamic Client Registration (com suporte a HTTPS, loopback `http://127.0.0.1` / `localhost` e esquemas nativos RFC 8252), PKCE `S256` e rotação de refresh token com detecção de reutilização. Na primeira conexão, o cliente abre o Multica no navegador para autorização sem precisar copiar chaves estáticas.
+O CyberAgent implementa o padrão MCP **OAuth 2.1** — RFC 9728 Protected Resource Metadata, RFC 8414 Authorization Server Metadata, RFC 7591 Dynamic Client Registration (com suporte a HTTPS, loopback `http://127.0.0.1` / `localhost` e esquemas nativos RFC 8252), PKCE `S256` e rotação de refresh token com detecção de reutilização. Na primeira conexão, o cliente abre o CyberAgent no navegador para autorização sem precisar copiar chaves estáticas.
 
 ### JSON MCP genérico (OpenCode, Windsurf, Cline, Cursor, clientes personalizados)
 
@@ -54,7 +54,7 @@ url = "https://api.multica.ai/w/<workspace-slug>/mcp"
 
 ### Cursor e Claude.ai
 
-- **Cursor**: clique em **Adicionar ao Cursor** em **Configurações → Multica MCP** ou cole o JSON genérico em `mcp.json`.
+- **Cursor**: clique em **Adicionar ao Cursor** em **Configurações → CyberAgent MCP** ou cole o JSON genérico em `mcp.json`.
 - **Claude.ai**: abra **Settings → Connectors → Add custom connector** e cole a URL do endpoint.
 
 ### CLI local (stdio)
@@ -67,7 +67,7 @@ multica mcp --workspace <workspace-slug>
 
 ## Alternativa com token estático (headless ou scripts)
 
-Para CI, scripts ou clientes sem suporte a OAuth via navegador, expanda a opção de token estático em **Configurações → Multica MCP**. O Multica emite um token `mul_` restrito ao workspace atual com escopo `mcp:read` (somente leitura) ou `mcp:read` + `mcp:write` (leitura e escrita). Esse token não acessa a API REST geral nem outros workspaces.
+Para CI, scripts ou clientes sem suporte a OAuth via navegador, expanda a opção de token estático em **Configurações → CyberAgent MCP**. O CyberAgent emite um token `mul_` restrito ao workspace atual com escopo `mcp:read` (somente leitura) ou `mcp:read` + `mcp:write` (leitura e escrita). Esse token não acessa a API REST geral nem outros workspaces.
 
 ```json
 {
@@ -83,7 +83,7 @@ Para CI, scripts ou clientes sem suporte a OAuth via navegador, expanda a opçã
 ```
 
 <Callout type="warning">
-Tokens MCP estáticos são exibidos apenas uma vez. Nunca os envie para repositórios nem os registre em logs. Revogue imediatamente qualquer token comprometido em **Configurações → Multica MCP**.
+Tokens MCP estáticos são exibidos apenas uma vez. Nunca os envie para repositórios nem os registre em logs. Revogue imediatamente qualquer token comprometido em **Configurações → CyberAgent MCP**.
 </Callout>
 
 ## Ferramentas e MCP Resources somente leitura
@@ -98,7 +98,7 @@ Todas as chamadas respeitam sua associação ao workspace, ACLs de projetos e do
 
 ### MCP Resources somente leitura
 
-Clientes com suporte a menções `@` ou listagem de recursos podem ler entidades do Multica diretamente em Markdown via `resources/templates/list`, `resources/list` (20 itens ativos recentes) e `resources/read`:
+Clientes com suporte a menções `@` ou listagem de recursos podem ler entidades do CyberAgent diretamente em Markdown via `resources/templates/list`, `resources/list` (20 itens ativos recentes) e `resources/read`:
 
 - `multica://w/{slug}/issues/{identifier}` — metadados da issue, descrição, comentários fixados e resumos recentes
 - `multica://w/{slug}/docs/{id}` — metadados e conteúdo Markdown completo do documento
@@ -106,8 +106,8 @@ Clientes com suporte a menções `@` ou listagem de recursos podem ler entidades
 
 ## Clientes conectados e registro de auditoria
 
-- **Clientes conectados**: **Configurações → Multica MCP → Conectar** lista concessões OAuth 2.1 e tokens estáticos em um único lugar. Clicar em **Desconectar** revoga imediatamente a concessão e todos os tokens associados.
-- **Registro de auditoria**: **Configurações → Multica MCP → Registro de auditoria** registra chamadas de ferramentas e leituras de recursos MCP dos últimos 30 dias. Cada membro vê suas próprias chamadas; **Owners** e **Admins** podem alternar para o escopo **Workspace** e filtrar por cliente ou status. Clique em qualquer linha para ver o resumo de diagnóstico; payloads de requisição/resposta e credenciais nunca são armazenados.
+- **Clientes conectados**: **Configurações → CyberAgent MCP → Conectar** lista concessões OAuth 2.1 e tokens estáticos em um único lugar. Clicar em **Desconectar** revoga imediatamente a concessão e todos os tokens associados.
+- **Registro de auditoria**: **Configurações → CyberAgent MCP → Registro de auditoria** registra chamadas de ferramentas e leituras de recursos MCP dos últimos 30 dias. Cada membro vê suas próprias chamadas; **Owners** e **Admins** podem alternar para o escopo **Workspace** e filtrar por cliente ou status. Clique em qualquer linha para ver o resumo de diagnóstico; payloads de requisição/resposta e credenciais nunca são armazenados.
 
 ## Próximos passos
 
