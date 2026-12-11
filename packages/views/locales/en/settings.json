@@ -2326,7 +2326,7 @@
       "selected_domains": "Selected domains ({{count}})",
       "incremental_scopes_badge": "extra scopes",
       "scan_auth_hint": "Scan to approve access",
-      "token_managed_note": "Tokens are encrypted on the Multica server and refreshed automatically. You can add domains later.",
+      "token_managed_note": "Tokens are encrypted on the CyberAgent server and refreshed automatically. You can add domains later.",
       "auto_resume_note": "Waiting agents resume automatically once connected.",
       "manage_scopes": "Manage domains",
       "granted_domains_summary": "{{count}} domains authorized",
