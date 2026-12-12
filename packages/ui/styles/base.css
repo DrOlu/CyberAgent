@@ -311,6 +311,15 @@ html[data-sidebar-resizing="true"] * {
     @apply border-border outline-ring/50;
     scrollbar-width: thin;
     scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    /* Upstream (MUL-11078) moved scrollbar thumbs behind an interpolable
+     * --sb-thumb custom property driven by ScrollbarActivityTracker's
+     * data-sb-active/data-sb-fade attributes. That tracker is not ported —
+     * this snapshot keeps always-visible 6px thumbs below — but upstream
+     * added the token to base.css, so it must be defined here for the sync
+     * guardrail (scripts/check-style-tokens.mjs) to pass and for any
+     * var(--sb-thumb) reference to resolve. Aliased to our always-on thumb
+     * colour, mirroring the --scrollbar-slim-thumb precedent above. */
+    --sb-thumb: var(--scrollbar-thumb);
   }
   *::-webkit-scrollbar { width: 6px; height: 6px; }
   *::-webkit-scrollbar-track { background: var(--scrollbar-track); }
