@@ -1003,9 +1003,16 @@ describe("IssueDetail (shared)", () => {
       ...root, id: "image-reply", parent_id: root.id, content: "Deep image explanation", attachments: [image],
     }]);
     mockApiObj.listTasksByIssue.mockResolvedValue([]);
+    // A role query over the whole issue page recomputes jsdom styles and
+    // accessible names for every button after each render (~100ms a query
+    // locally), so find the rail button by its label and scope the dialog's.
+    const showInComments = async () => {
+      fireEvent.click(await screen.findByLabelText("View 1 deliverable"));
+      const overview = await screen.findByRole("dialog", { name: /deliverables$/ });
+      fireEvent.click(within(overview).getByRole("button", { name: "Show in comments" }));
+    };
     renderIssueDetail();
-    fireEvent.click(await screen.findByRole("button", { name: "View 1 deliverable" }));
-    fireEvent.click(screen.getByRole("button", { name: "Show in comments" }));
+    await showInComments();
     await waitFor(() => expect(hasHighlightedCommentBackground(
       document.getElementById("comment-image-reply"),
     )).toBe(true));
@@ -1014,10 +1021,11 @@ describe("IssueDetail (shared)", () => {
     expect(document.querySelectorAll('[id^="comment-history-"]').length).toBeLessThanOrEqual(8);
     expect(mockApiObj.listComments).not.toHaveBeenCalled();
     const jumps = scrollIntoViewIndexSpy.mock.calls.length;
-    fireEvent.click(screen.getByRole("button", { name: "View 1 deliverable" }));
-    fireEvent.click(screen.getByRole("button", { name: "Show in comments" }));
+    await showInComments();
     await waitFor(() => expect(scrollIntoViewIndexSpy.mock.calls.length).toBeGreaterThan(jumps));
-  });
+    // Mounting the full page over a 121-entry timeline ran up to 4s on loaded
+    // CI shards, against the default 5s budget; nothing here times that work.
+  }, 15_000);
 
   it("finds text in comments the timeline has not mounted, without mounting the history (MUL-9538)", async () => {
     mockVirtualWindow.enabled = true;
@@ -3674,6 +3682,69 @@ describe("IssueDetail (shared)", () => {
         expect(
           hasHighlightedCommentBackground(document.getElementById("comment-comment-2")),
         ).toBe(true);
+      });
+    });
+
+    describe("desktop Inbox landing", () => {
+      beforeEach(() => {
+        vi.stubGlobal("desktopAPI", { pickDirectory: vi.fn() });
+      });
+      afterEach(() => {
+        vi.unstubAllGlobals();
+      });
+
+      function renderCachedLanding(description: string, children: Issue[] = []) {
+        const queryClient = createTestQueryClient();
+        const issue = { ...mockIssue, description };
+        mockApiObj.getIssue.mockResolvedValue(issue);
+        mockApiObj.listChildIssues.mockResolvedValue({ issues: children });
+        queryClient.setQueryData(issueKeys.detail("ws-1", "issue-1"), issue);
+        queryClient.setQueryData(issueKeys.timeline("issue-1"), mockTimeline);
+        queryClient.setQueryData(issueKeys.tasks("issue-1"), []);
+        queryClient.setQueryData(issueKeys.children("ws-1", "issue-1"), children);
+        return render(
+          <I18nProvider locale="en" resources={TEST_RESOURCES}>
+            <QueryClientProvider client={queryClient}>
+              <IssueDetail issueId="issue-1" highlightCommentId="comment-2" />
+            </QueryClientProvider>
+          </I18nProvider>,
+        );
+      }
+
+      it.each(["", "Add JWT auth to the backend"])(
+        "keeps the editor, composer and sidebar mounted through the jump (description: %j)",
+        async (description) => {
+          const { container } = renderCachedLanding(description);
+          const editor = screen.getByTestId("rich-text-editor");
+          const composer = screen.getByTestId("comment-composer-shell");
+          const properties = container.querySelector<HTMLElement>('[data-issue-sidebar-section="properties"]')!;
+          expect(editor).toHaveValue(description);
+          expect(properties).toBeInTheDocument();
+          expect(within(properties).getByText("Priority")).toBeInTheDocument();
+          expect(within(properties).getByText("Due date")).toBeInTheDocument();
+
+          await waitFor(() => expect(
+            hasHighlightedCommentBackground(document.getElementById("comment-comment-2")),
+          ).toBe(true));
+          await waitFor(() => expect(contentEditorMounts.count).toBe(1));
+          expect(screen.getByTestId("rich-text-editor")).toBe(editor);
+          expect(screen.getByTestId("comment-composer-shell")).toBe(composer);
+          expect(properties).toBeInTheDocument();
+        },
+      );
+
+      it("renders visible sub-issues before the first paint when the timeline fits", () => {
+        const height = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(800);
+        const bounds = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 600, 36));
+        try {
+          const child = { ...mockIssue, id: "child-1", parent_issue_id: "issue-1", title: "Visible child" };
+          const { container } = renderCachedLanding("", [child]);
+          const section = container.querySelector<HTMLElement>('[class~="group/sub-issues"]')!;
+          expect(within(section).getByText("Visible child")).toBeInTheDocument();
+        } finally {
+          height.mockRestore();
+          bounds.mockRestore();
+        }
       });
     });
 
