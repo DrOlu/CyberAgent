@@ -155,6 +155,8 @@ Les valeurs ci-dessous reflètent la configuration par défaut du serveur, pour 
 | `waiting_local_directory` | En attente de la libération du verrou du répertoire local | Pas de délai propre ; reprend le processus de démarrage une fois le répertoire libéré |
 | `running` | L'outil de codage IA est en cours d'exécution | Pas de durée maximale fixe ; la vivacité suit le signal de vie du runtime — un toutes les 15 secondes ; un runtime qui perd son signal de vie est marqué hors ligne au plus tard en 3 minutes environ, et ses exécutions échouent avec lui |
 
+Une erreur Antigravity `NOT_FOUND (code 404)` n’est traitée comme une coupure réseau de l’outil que si un appel d’outil s’est déjà terminé pendant le même tour ; un 404 survenu avant indique généralement un nom de modèle erroné ou un accès manquant, et n’est pas relancé automatiquement.
+
 La relance automatique ne couvre que les défaillances transitoires ci-dessous, et ne s'applique qu'aux exécutions rattachées à une tâche ou à une discussion (hors mode **Exécution seule** des automatisations) :
 
 | Motif d'échec relancé automatiquement | Nombre maximal de tentatives |
