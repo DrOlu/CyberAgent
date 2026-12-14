@@ -69,7 +69,7 @@ export const enPricingCopy: PricingDict = {
       audience: "For security, compliance, and self-hosting needs.",
       cadence: "annual contract",
       cta: "Contact sales",
-      ctaNote: "Multica Cloud or self-hosted",
+      ctaNote: "CyberAgent Cloud or self-hosted",
       includes: "Everything in Business, plus",
       features: [
         { label: "SAML SSO and SCIM" },
@@ -84,7 +84,7 @@ export const enPricingCopy: PricingDict = {
   },
   customPrice: "Custom",
   selfHost: {
-    title: "Self-hosting Multica?",
+    title: "Self-hosting CyberAgent?",
     body: "The Community edition is free for internal use in your organization. Enterprise adds SSO, audit log, custom branding, and support for your own deployment.",
     contactSales: "Contact sales",
     licensing: "Licensing",
@@ -194,7 +194,7 @@ export const enPricingCopy: PricingDict = {
           "Subscribe to Pro or Business with annual billing by {date} and your first year is 30% off. Renewals are at the regular annual price.",
       },
       {
-        question: "Can I self-host Multica?",
+        question: "Can I self-host CyberAgent?",
         answer:
           "Yes. The Community edition is free for internal use in your organization. Enterprise adds SSO, audit log, custom branding, and support for self-hosted deployments.",
       },

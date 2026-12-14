@@ -46,8 +46,9 @@ export const enSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
     },
     pricing: {
       title: "Pricing",
-      description: "Free for small teams, Pro and Business per member, and Enterprise for security and self-hosting. Agents are unlimited on every plan.",
-      ogTitle: "Pricing — Multica",
+      description:
+        "Free for small teams, Pro and Business per member, and Enterprise for security and self-hosting. Agents are unlimited on every plan.",
+      ogTitle: "Pricing — CyberAgent",
       ogDescription: "Pay for your team. Run as many agents as you like.",
     },
     privacy: {

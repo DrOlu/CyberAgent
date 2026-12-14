@@ -383,6 +383,17 @@ open('.goreleaser.yml', 'w').write(text)
   _sed apps/web/features/landing/llms-txt.test.ts \
     's|Using Multica inside your own organization|Using CyberAgent inside your own organization|g'
 
+  # Landing pricing copy (pricing-<locale>.ts flows via merge, NOT snapshotted).
+  # The ts/tsx rules above cover "Multica Cloud" but miss the standalone brand
+  # name in the self-host headings and FAQ (MUL-9419 pricing page, sync
+  # 2026-12-14). Rewrite only those display strings; support@multica.ai stays
+  # (functional, per POLICY). ja/ko pricing modules are intentionally left as
+  # upstream — the ja/ko landing dictionaries are not rebranded either.
+  _sed apps/web/features/landing/i18n/pricing-en.ts 's/Self-hosting Multica?/Self-hosting CyberAgent?/g'
+  _sed apps/web/features/landing/i18n/pricing-en.ts 's/Can I self-host Multica?/Can I self-host CyberAgent?/g'
+  _sed apps/web/features/landing/i18n/pricing-zh.ts 's/想自己部署 Multica？/想自己部署 CyberAgent？/g'
+  _sed apps/web/features/landing/i18n/pricing-zh.ts 's/可以自己部署 Multica 吗？/可以自己部署 CyberAgent 吗？/g'
+
   # ── Server Go files — prompt strings and user-visible text only.
   # NO URL or import-path rewrites here. The release-upgrade redirect to
   # DrOlu/CyberAgent in server/internal/cli/update.go is preserved via

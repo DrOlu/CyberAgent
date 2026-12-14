@@ -69,7 +69,7 @@ export const koPricingCopy: PricingDict = {
       audience: "보안, 컴플라이언스, 셀프 호스팅이 필요할 때.",
       cadence: "연간 계약",
       cta: "영업팀에 문의",
-      ctaNote: "Multica Cloud 또는 셀프 호스팅",
+      ctaNote: "CyberAgent Cloud 또는 셀프 호스팅",
       includes: "Business의 모든 기능, 그리고",
       features: [
         { label: "SAML SSO와 SCIM" },

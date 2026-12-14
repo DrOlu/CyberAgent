@@ -69,7 +69,7 @@ export const jaPricingCopy: PricingDict = {
       audience: "セキュリティ、コンプライアンス、セルフホストのニーズに。",
       cadence: "年間契約",
       cta: "営業に問い合わせる",
-      ctaNote: "Multica Cloud またはセルフホスト",
+      ctaNote: "CyberAgent Cloud またはセルフホスト",
       includes: "Business のすべてに加えて",
       features: [
         { label: "SAML SSO と SCIM" },
