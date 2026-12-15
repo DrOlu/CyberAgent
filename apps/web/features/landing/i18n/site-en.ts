@@ -89,6 +89,9 @@ export const enSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
     },
     header: {
       home: "CyberAgent home",
+      navigation: "Primary",
+      docs: "Docs",
+      menu: "Menu",
       githubStars: "GitHub, {count} stars",
       logIn: "Sign in",
       getStarted: "Get started",
