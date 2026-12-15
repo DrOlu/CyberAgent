@@ -70,10 +70,10 @@ export function createKoDict(): LandingDict {
         {
           version: "0.16.0",
           date: "2026-12-15",
-          title: "Multica Cloud 플랜과 결제, 무료 Business 체험, 브라우저 없는 CLI 로그인",
+          title: "CyberAgent Cloud 플랜과 결제, 무료 Business 체험, 브라우저 없는 CLI 로그인",
           changes: [],
           features: [
-            "Multica Cloud에 Free, Pro, Business 플랜이 생겼습니다. 사람 멤버 기준으로 과금하며, 모든 플랜에서 에이전트와 런타임은 무제한입니다.",
+            "CyberAgent Cloud에 Free, Pro, Business 플랜이 생겼습니다. 사람 멤버 기준으로 과금하며, 모든 플랜에서 에이전트와 런타임은 무제한입니다.",
             "카드 없이 14일 동안 Business를 체험하고, '설정 → 결제 및 요금제'에서 업그레이드하고 청구를 관리할 수 있습니다.",
             "연간 결제 시 20% 할인되며, 2027년 1월 31일까지 연간 결제로 가입하면 첫해 30% 할인됩니다.",
             "브라우저가 없는 머신에서는 multica login --remote를 실행하고, 아무 기기에서 승인한 뒤 코드를 터미널에 붙여 넣으면 됩니다.",

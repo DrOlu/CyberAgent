@@ -70,10 +70,10 @@ export function createJaDict(): LandingDict {
         {
           version: "0.16.0",
           date: "2026-12-15",
-          title: "Multica Cloud の料金プランと請求、無料の Business トライアル、ブラウザーなしの CLI サインイン",
+          title: "CyberAgent Cloud の料金プランと請求、無料の Business トライアル、ブラウザーなしの CLI サインイン",
           changes: [],
           features: [
-            "Multica Cloud に Free、Pro、Business のプランが登場しました。人間のメンバー単位の課金で、どのプランでもエージェントとランタイムは無制限です。",
+            "CyberAgent Cloud に Free、Pro、Business のプランが登場しました。人間のメンバー単位の課金で、どのプランでもエージェントとランタイムは無制限です。",
             "カード不要で Business を 14 日間試せて、「設定 → 請求とプラン」からアップグレードや請求の管理ができます。",
             "年払いなら 20% お得で、2027 年 1 月 31 日までに年払いで契約すると初年度 30% オフになります。",
             "ブラウザーのないマシンでは multica login --remote を実行し、任意の端末で承認してコードをターミナルに貼り付けるとサインインできます。",
