@@ -50,7 +50,7 @@ export const koSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
     },
     privacy: {
       title: "개인정보 처리방침",
-      description: "Multica가 multica.ai와 Multica Cloud에서 개인정보를 수집, 이용, 보호하는 방법.",
+      description: "Multica가 multica.ai와 CyberAgent Cloud에서 개인정보를 수집, 이용, 보호하는 방법.",
       ogTitle: "개인정보 처리방침 — Multica",
       ogDescription: "Multica가 개인정보를 수집, 이용, 보호하는 방법.",
     },
@@ -150,7 +150,7 @@ export const koSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
         runtimes: {
           title: "팀의 모든 컴퓨터와 서버에서 실행",
           body: "명령어 하나로 노트북이나 팀 서버를 연결하면 Antigravity, Claude Code, Codex 등을 자동으로 찾습니다. 관리형 클라우드 샌드박스도 곧 출시됩니다.",
-          alt: "런타임 페이지. 팀 머신 두 대와 각각에서 찾은 코딩 도구, 출시 예정인 Multica Cloud가 표시되어 있다",
+          alt: "런타임 페이지. 팀 머신 두 대와 각각에서 찾은 코딩 도구, 출시 예정인 CyberAgent Cloud가 표시되어 있다",
         },
         workflows: {
           title: "워크플로가 단계마다 일을 넘겨줍니다",
