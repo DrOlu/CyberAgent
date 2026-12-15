@@ -1,11 +1,22 @@
 import { render } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { ReducedMotionProvider } from "../../../lib/reduced-motion"
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "../input-otp"
 
+// input-otp schedules internal setTimeouts (selection sync, focus restore, up
+// to ~5s) that call React state setters. In CI, those timers can fire after
+// vitest has torn down the file's jsdom environment, producing an unhandled
+// `window is not defined` exception that fails the whole package run even
+// though every test passed. Freeze timers per test so no real timer outlives
+// the environment; pending fake timers are discarded on restore.
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 describe("InputOTP motion & invalid feedback", () => {
   it("renders animated digit slots and propagates aria-invalid to every slot", () => {
+    vi.useFakeTimers()
     const { container, rerender } = render(
       <InputOTP maxLength={4} value="12" aria-invalid={false}>
         <InputOTPGroup>
@@ -48,6 +59,7 @@ describe("InputOTP motion & invalid feedback", () => {
   })
 
   it("skips shake motion under ReducedMotionProvider while preserving aria-invalid", () => {
+    vi.useFakeTimers()
     const { container } = render(
       <ReducedMotionProvider value={true}>
         <InputOTP maxLength={4} value="1234" aria-invalid={true} invalidShakeKey={1}>
