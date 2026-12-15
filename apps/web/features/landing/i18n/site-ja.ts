@@ -50,7 +50,7 @@ export const jaSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
     },
     privacy: {
       title: "プライバシーポリシー",
-      description: "Multica が multica.ai と CyberAgent Cloud で個人情報をどのように収集、利用、保護するか。",
+      description: "Multica が multica.ai と Multica Cloud で個人情報をどのように収集、利用、保護するか。",
       ogTitle: "プライバシーポリシー — Multica",
       ogDescription: "Multica が個人情報をどのように収集、利用、保護するか。",
     },
@@ -86,6 +86,9 @@ export const jaSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
     },
     header: {
       home: "Multica ホーム",
+      navigation: "メインナビゲーション",
+      docs: "ドキュメント",
+      menu: "メニュー",
       githubStars: "GitHub、スター {count}",
       logIn: "ログイン",
       getStarted: "始める",
@@ -145,9 +148,9 @@ export const jaSiteCopy: Pick<LandingDict, "site" | "home" | "demo" | "meta"> = 
       title: "コーディングエージェントで開発するチームのために",
       items: {
         runtimes: {
-          title: "自分のマシンでも、クラウドでも",
-          body: "コマンドひとつでノート PC やサーバーをつなぐと、Antigravity、Claude Code、Codex などのツールを自動検出。マネージドなクラウドサンドボックスでも動かせます。",
-          alt: "ランタイムのページ。2 台のマシンと CyberAgent Cloud、それぞれで見つかったコーディングツールが並んでいる",
+          title: "チームのマシンやサーバーをそのまま接続",
+          body: "コマンドひとつでノート PC やチームサーバーをつなぐと、Antigravity、Claude Code、Codex などのツールを自動検出。マネージドなクラウドサンドボックスも近日公開予定です。",
+          alt: "ランタイムのページ。2 台のチームマシンと自動検出されたコーディングツール、近日公開の Multica Cloud が並んでいる",
         },
         workflows: {
           title: "ワークフローが、すべてのステップを引き継ぐ",
