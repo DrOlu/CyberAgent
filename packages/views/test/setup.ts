@@ -1,12 +1,11 @@
-import { configure } from "@testing-library/react";
-import "@testing-library/jest-dom/vitest";
+// The type-only import keeps jest-dom's matcher types for every suite; the
+// runtime module is loaded only where there is a DOM for it to assert on.
+import type {} from "@testing-library/jest-dom/vitest";
 import "@multica/vitest-setup/web-storage";
 
-// findBy*/waitFor default to a 1s poll budget. Under CI runner contention
-// (turbo runs many packages' suites at once) even simple mounts can take
-// longer, which flakes element lookups long before vitest's testTimeout
-// fires. Give async queries an 8s budget.
-configure({ asyncUtilTimeout: 8_000 });
+if (typeof window !== "undefined") {
+  await import("@testing-library/jest-dom/vitest");
+}
 
 // Everything below patches gaps in jsdom. Pure-logic suites opt out of jsdom
 // with `// @vitest-environment node` and share this file, so there is no DOM to
