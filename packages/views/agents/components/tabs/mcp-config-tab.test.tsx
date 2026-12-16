@@ -926,7 +926,7 @@ describe("McpConfigTab effective set", () => {
     );
 
     expect(await screen.findByText("Name conflict")).toBeInTheDocument();
-    expect(screen.queryByText("Overridden by Multica")).toBeNull();
+    expect(screen.queryByText("Overridden by CyberAgent")).toBeNull();
     expect(
       screen.getByText(/Antigravity loads these servers on every run/),
     ).toBeInTheDocument();
