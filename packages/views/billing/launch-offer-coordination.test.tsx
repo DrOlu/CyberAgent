@@ -233,7 +233,7 @@ describe("LaunchOfferDialog coordination with sibling dialogs", () => {
     });
     expect(openDialogCount()).toBe(1);
     expect(screen.getByRole("dialog")).toHaveTextContent(
-      "How did you hear about Multica?",
+      "How did you hear about CyberAgent?",
     );
     expect(
       h.captureLaunchOfferAction.mock.calls.filter(
@@ -564,7 +564,7 @@ describe("LaunchOfferDialog coordination with sibling dialogs", () => {
     // Survey opens immediately under reduced motion; LaunchOfferDialog must neither open nor track shown.
     expect(openDialogCount()).toBe(1);
     expect(screen.getByRole("dialog")).toHaveTextContent(
-      "How did you hear about Multica?",
+      "How did you hear about CyberAgent?",
     );
     expect(
       h.captureLaunchOfferAction.mock.calls.filter(

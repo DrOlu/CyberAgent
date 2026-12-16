@@ -272,7 +272,7 @@ export function PricingPage() {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-site-body text-site-ink">{t.free.title}</p>
-                  <span className="rounded-full bg-site-sunken px-2 py-0.5 text-xs leading-4 text-site-ink-secondary">
+                  <span className="rounded-full bg-site-sunken px-2 py-0.5 text-caption leading-4 text-site-ink-secondary">
                     {t.free.badge}
                   </span>
                 </div>
