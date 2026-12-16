@@ -197,6 +197,9 @@ type ExecOptions struct {
 	// piMcpExtensionPath is set by piBackend.Execute after it writes the
 	// temporary MCP extension. The daemon does not fill it.
 	piMcpExtensionPath string
+	// antigravityMcpDir is set by antigravityBackend.Execute after it writes
+	// the run's MCP directory. The daemon does not fill it.
+	antigravityMcpDir string
 }
 
 // runContext derives the execution context for an agent subprocess from the
@@ -285,6 +288,7 @@ const (
 	MessageStatus     MessageType = "status"
 	MessageError      MessageType = "error"
 	MessageLog        MessageType = "log"
+	MessageNotice     MessageType = "notice" // Transcript guidance, never model output.
 )
 
 // Message is a unified event emitted by an agent during execution.
@@ -400,6 +404,8 @@ type Config struct {
 	RuntimeID      string
 	DaemonVersion  string
 	CodexVersion   string
+	// CodexInheritUserHooks requests diagnostics for daemon-managed user hooks.
+	CodexInheritUserHooks bool
 	// BuiltinRuntime reports that ExecutablePath is the provider's own
 	// discovered binary rather than a custom runtime profile's command. A
 	// custom profile keeps its protocol family as the provider, so the
