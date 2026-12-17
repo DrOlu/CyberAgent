@@ -320,6 +320,13 @@ html[data-sidebar-resizing="true"] * {
      * var(--sb-thumb) reference to resolve. Aliased to our always-on thumb
      * colour, mirroring the --scrollbar-slim-thumb precedent above. */
     --sb-thumb: var(--scrollbar-thumb);
+    /* Upstream also added --sb-gutter: the width reserved for its
+     * interpolable scrollbar (0px on overlay/coarse-pointer platforms,
+     * 10px for fine-pointer WebKit/Blink). The snapshot keeps our fixed
+     * 6px scrollbars, so the gutter is 0 here — nothing local reads it.
+     * Defined for the sync guardrail (scripts/check-style-tokens.mjs)
+     * so upstream's additions are never silently dropped again. */
+    --sb-gutter: 0px;
   }
   *::-webkit-scrollbar { width: 6px; height: 6px; }
   *::-webkit-scrollbar-track { background: var(--scrollbar-track); }
