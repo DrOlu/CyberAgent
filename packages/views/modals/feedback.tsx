@@ -179,8 +179,6 @@ export function FeedbackModal({
               onUploadingChange={uploadGate.onUploadingChange}
               onSubmit={handleSubmit}
               debounceMs={150}
-              disableMentions
-              disableSkills
               showBubbleMenu={false}
               className="px-3 py-2"
             />
