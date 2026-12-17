@@ -157,7 +157,7 @@ func TestPlatformSkillDomainsMatchDescription(t *testing.T) {
 func assertPlatformSkillHints(t *testing.T, provider, brief, slug string) {
 	t.Helper()
 	if slug == "" {
-		for _, unwanted := range []string{"For a Multica platform action this brief does not fully cover", "Before creating sub-issues, read", "says how to tell"} {
+		for _, unwanted := range []string{"For a CyberAgent platform action this brief does not fully cover", "Before creating sub-issues, read", "says how to tell"} {
 			if strings.Contains(brief, unwanted) {
 				t.Errorf("brief advertised a platform contract without a visible builtin: %q", unwanted)
 			}

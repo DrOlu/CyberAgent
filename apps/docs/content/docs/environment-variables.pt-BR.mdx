@@ -49,7 +49,6 @@ Você também precisa escolher um serviço de e-mail; caso contrário, códigos 
 | `MULTICA_RUNTIME_RECONNECT_GRACE` | `3h` | Por quanto tempo um runtime offline pode reconectar antes de suas execuções em andamento falharem; valores abaixo de `150s` são ajustados |
 | `FF_LOCAL_SEARCH_INDEX` | `on` | Web e Desktop mantêm um índice de busca local por espaço de trabalho; defina como `off` para os clientes buscarem pelo servidor |
 | `FF_DASHBOARD_HISTORY_365D` | `on` | Habilita o intervalo de 365 dias na página Análises; defina como `off` se consultas de painel de um ano forem lentas demais para o seu banco |
-| `FF_AGENT_QUESTIONS` | `on` | Permite que agentes publiquem cartões de pergunta com `multica issue question ask`; defina como `off` para tirar essa orientação das novas instruções de agente (perguntas já publicadas continuam respondíveis) |
 
 Ao configurar uma espera de desligamento no Kubernetes, `terminationGracePeriodSeconds` deve exceder o tempo de espera somado ao tempo que o desligamento real precisa.
 
@@ -129,7 +128,7 @@ Quando `S3_BUCKET` não está definida, o CyberAgent usa o disco local.
 
 | Variável | Padrão | Descrição |
 |---|---|---|
-| `MULTICA_MAX_PREVIEW_SIZE` | `2MiB` | Tamanho máximo do corpo para pré-visualizações online de texto/HTML, até `16MiB`. O limite é verificado no arquivo armazenado; arquivos UTF-16 são convertidos para UTF-8 na pré-visualização, então a resposta pode chegar a cerca de 1,5 vez esse tamanho. Aceita inteiros positivos em bytes ou `KB`/`KiB`, `MB`/`MiB` (unidades binárias). Valores válidos acima de `16MiB` são limitados a `16MiB`; valores inválidos usam o padrão. Limites maiores podem deixar as pré-visualizações no navegador mais lentas, especialmente destaque de sintaxe e renderização de Markdown. Reinicie a API após alterar. Os limites de upload e download não mudam. |
+| `MULTICA_MAX_PREVIEW_SIZE` | `2MiB` | Tamanho máximo do corpo para pré-visualizações online de texto/HTML, até `16MiB`. Aceita inteiros positivos em bytes ou `KB`/`KiB`, `MB`/`MiB` (unidades binárias). Valores válidos acima de `16MiB` são limitados a `16MiB`; valores inválidos usam o padrão. Limites maiores podem deixar as pré-visualizações no navegador mais lentas, especialmente destaque de sintaxe e renderização de Markdown. Reinicie a API após alterar. Os limites de upload e download não mudam. |
 
 ### S3 ou armazenamento compatível
 
