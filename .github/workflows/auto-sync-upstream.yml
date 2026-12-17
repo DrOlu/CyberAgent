@@ -432,22 +432,39 @@ jobs:
           # Stage all rebrand changes
           git add -A
 
-          # Only commit if there are changes
-          if git diff --cached --quiet; then
-            echo "No rebrand changes to commit."
-            exit 0
-          fi
-
           UPSTREAM_SHA=$(git rev-parse --short upstream/main)
+          SYNC_MSG="sync: merge upstream multica-ai/multica@${UPSTREAM_SHA} + rebrand"
+
           # Record the upstream release we synced against
           UPSTREAM_RELEASE="${{ steps.check.outputs.last_upstream_release }}"
           if [ -n "$UPSTREAM_RELEASE" ]; then
             echo "$UPSTREAM_RELEASE" > .upstream-release
             git add .upstream-release
           fi
-          git commit -m "sync: merge upstream multica-ai/multica@${UPSTREAM_SHA} + rebrand"
-          git push origin main
-          echo "Pushed sync commit."
+
+          if ! git diff --cached --quiet; then
+            # Rebrand/restore produced deltas: sync commit on top of the
+            # merge commit (historic behavior).
+            git commit -m "$SYNC_MSG"
+          elif [ -n "$(git rev-list origin/main..HEAD)" ]; then
+            # No deltas, but the merge commit itself is unpushed. The old
+            # guard exited here and silently DROPPED the merge whenever
+            # upstream only touched non-snapshotted files, stalling the
+            # sync forever; the tag step then tagged the unpushed merge,
+            # leaving an orphaned tag (v1.5.437 on 2026-12-17, upstream
+            # #13045/#13046/#13052 never landed). Amend the merge commit
+            # to the sync subject (--amend keeps both merge parents) and
+            # push it below.
+            git commit --amend -m "$SYNC_MSG"
+          fi
+
+          # Push whenever we are ahead of origin, deltas or not.
+          if [ -n "$(git rev-list origin/main..HEAD)" ]; then
+            git push origin main
+            echo "Pushed sync commit."
+          else
+            echo "No rebrand changes to commit."
+          fi
 
       - name: Create or auto-bump release tag
         # Runs when:
