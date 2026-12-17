@@ -412,7 +412,7 @@ describe("SourceBackfillModal and the other prompts", () => {
     renderModal();
     await waitFor(() => expect(mockListIssues).toHaveBeenCalled());
     await waitFor(() => expect(pending()).toBe(false));
-    expect(screen.queryByText(/How did you hear about Multica/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/How did you hear about CyberAgent/i)).not.toBeInTheDocument();
   });
 
   it("opens on demand from the dev toolbar, even for a user who already answered", async () => {

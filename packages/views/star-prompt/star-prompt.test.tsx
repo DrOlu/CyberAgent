@@ -565,7 +565,7 @@ describe("StarPrompt coordination with SourceBackfillModal", () => {
       await vi.advanceTimersByTimeAsync(STAR_PROMPT_DELAY_MS);
     });
 
-    expect(screen.queryByText("How did you hear about Multica?")).not.toBeInTheDocument();
+    expect(screen.queryByText("How did you hear about CyberAgent?")).not.toBeInTheDocument();
     expect(await screen.findByText("Your agents have completed 3 tasks")).toBeInTheDocument();
   });
 
@@ -658,7 +658,7 @@ describe("StarPrompt for a workspace that finishes work in custom done statuses"
     await act(async () => {
       await vi.advanceTimersByTimeAsync(200);
     });
-    expect(screen.queryByText("How did you hear about Multica?")).not.toBeInTheDocument();
+    expect(screen.queryByText("How did you hear about CyberAgent?")).not.toBeInTheDocument();
 
     // User completes 3 chat tasks and sees + closes StarPrompt.
     await act(async () => {
@@ -683,7 +683,7 @@ describe("StarPrompt for a workspace that finishes work in custom done statuses"
       await qc.invalidateQueries();
       await vi.advanceTimersByTimeAsync(1000);
     });
-    expect(screen.queryByText("How did you hear about Multica?")).not.toBeInTheDocument();
+    expect(screen.queryByText("How did you hear about CyberAgent?")).not.toBeInTheDocument();
   });
 
   it("cancels a claimed-but-deferred prompt when the user stars from the Help menu before it reveals", async () => {
