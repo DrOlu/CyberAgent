@@ -259,7 +259,9 @@ descendants AS (
            c.source_task_id, c.quick_action_id, c.actor_source, c.actor_source_label, c.revision, c.deleted_at
     FROM comment c
     JOIN thread_root tr ON c.id = tr.id
-    UNION
+    -- Each reply has one parent, so there is only one path from this
+    -- root to each descendant. UNION would also hash every reply body.
+    UNION ALL
     SELECT c.id, c.issue_id, c.author_type, c.author_id, c.content, c.type,
            c.created_at, c.updated_at, c.parent_id, c.workspace_id,
            c.resolved_at, c.resolved_by_type, c.resolved_by_id, c.pinned_at, c.pinned_by_type, c.pinned_by_id,
@@ -1048,3 +1050,14 @@ JOIN thread t ON t.id = c.id
 WHERE c.id <> @comment_id
   AND c.author_type = 'member'
   AND c.deleted_at IS NULL;
+
+-- name: ListClaimComments :many
+-- The delivery plan can span threads. Keep the source row for the claim's
+-- edit check and resolve names and roots in the same workspace-scoped read.
+SELECT sqlc.embed(c),
+       CASE WHEN c.parent_id IS NULL THEN c.id ELSE comment_thread_root_id(c.id) END::uuid AS thread_id,
+       COALESCE(u.name, a.name, '')::text AS author_name
+FROM comment c
+LEFT JOIN "user" u ON c.author_type = 'member' AND u.id = c.author_id
+LEFT JOIN agent a ON c.author_type = 'agent' AND a.id = c.author_id AND a.workspace_id = c.workspace_id
+WHERE c.workspace_id = @workspace_id AND c.id = ANY(@ids::uuid[]) AND c.deleted_at IS NULL;
