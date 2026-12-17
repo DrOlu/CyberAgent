@@ -92,6 +92,7 @@ import type {
   SnoozedInboxIssue,
   IssueSubscriber,
   IssueUnread,
+  AgentQuestionAnswerItem,
   Comment,
   CommentTriggerPreview,
   IssueTriggerPreview,
@@ -601,7 +602,9 @@ import {
   ListQuickActionsResponseSchema,
   EMPTY_QUICK_ACTION,
   EMPTY_LIST_QUICK_ACTIONS_RESPONSE,
+  AnswerCommentQuestionResponseSchema,
   CommentSchema,
+  EMPTY_ANSWER_COMMENT_QUESTION_RESPONSE,
   EMPTY_COMMENT,
   EMPTY_ISSUE_PROPERTY,
   EMPTY_LIST_PROPERTIES_RESPONSE,
@@ -2360,6 +2363,24 @@ export class ApiClient {
     );
     return parseWithFallback(raw, TimelineEntriesSchema, EMPTY_TIMELINE_ENTRIES, {
       endpoint: "GET /api/issues/:id/timeline",
+    });
+  }
+
+  /**
+   * Answer an agent question card (MUL-7067). The server records the first
+   * valid answer and posts it as the member's reply under the question; a
+   * question that was already answered rejects with 409.
+   */
+  async answerCommentQuestion(
+    commentId: string,
+    answers: AgentQuestionAnswerItem[],
+  ): Promise<{ question: Comment; answer: Comment; agent_started: boolean }> {
+    const raw = await this.fetch<unknown>(`/api/comments/${commentId}/question-answer`, {
+      method: "POST",
+      body: JSON.stringify({ answers }),
+    });
+    return parseWithFallback(raw, AnswerCommentQuestionResponseSchema, EMPTY_ANSWER_COMMENT_QUESTION_RESPONSE, {
+      endpoint: "POST /api/comments/:id/question-answer",
     });
   }
 
@@ -5178,7 +5199,8 @@ export class ApiClient {
     });
   }
 
-  // Fetches the raw bytes of a text-previewable attachment.
+  // Fetches the text of a text-previewable attachment. The server converts
+  // UTF-16 files with a byte order mark to UTF-8 and sends other bytes as is.
   //
   // The endpoint sidesteps CloudFront CORS (not configured on the CDN) and
   // bypasses Content-Disposition: attachment for the `text/*` family, both
