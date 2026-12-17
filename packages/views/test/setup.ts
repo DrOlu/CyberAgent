@@ -1,11 +1,23 @@
 // The type-only import keeps jest-dom's matcher types for every suite; the
 // runtime module is loaded only where there is a DOM for it to assert on.
 import type {} from "@testing-library/jest-dom/vitest";
+import { configure } from "@testing-library/react";
 import "@multica/vitest-setup/web-storage";
 
 if (typeof window !== "undefined") {
   await import("@testing-library/jest-dom/vitest");
 }
+
+// CyberAgent fork: unlike upstream we do not split the views suite across
+// three runners — this repo's frontend job runs one monolithic turbo
+// pipeline, so vitest pools share a 4-core runner with next/electron builds
+// and heavy per-test stalls are routine. findBy*/waitFor's 1s default poll
+// budget flakes element lookups long before vitest's testTimeout fires
+// (issue-detail's "realigns after Virtuoso" test failed three syncs in a row
+// with the realign callbacks still unflushed at 1s). Give async queries an
+// 8s budget again — the same accommodation upstream made before splitting
+// their suite.
+configure({ asyncUtilTimeout: 8_000 });
 
 // Everything below patches gaps in jsdom. Pure-logic suites opt out of jsdom
 // with `// @vitest-environment node` and share this file, so there is no DOM to

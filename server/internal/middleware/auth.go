@@ -89,6 +89,7 @@ func rejectDeniedUser(w http.ResponseWriter, r *http.Request, userID, email, aut
 // renewer knows it renewed. A group that mounts Auth without the CDN
 // middleware (the plugin bridge) would otherwise slide the session forward
 // while leaving the CDN policy pinned to the original login.
+//go:noinline
 func Auth(queries *db.Queries, patCache *auth.PATCache, cfSigner *auth.CloudFrontSigner) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
