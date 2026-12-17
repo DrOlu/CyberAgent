@@ -17,7 +17,6 @@ import { DesktopLoginPage } from "./pages/login";
 import { DesktopAuthRecoveryPage } from "./pages/auth-recovery";
 import { DesktopShell } from "./components/desktop-layout";
 import { DesktopAccountSwitchDialog } from "./components/account-switch-dialog";
-import { UpdateNotification } from "./components/update-notification";
 import { NativeContextMenu } from "./components/native-context-menu";
 import { IssueWindow } from "./components/issue-window";
 import { DesktopDevToolbar } from "./components/desktop-dev-toolbar";
@@ -648,7 +647,6 @@ export default function App() {
           />
         )}
         <Toaster />
-        {windowContext.kind === "main" && <UpdateNotification />}
       </ThemeProvider>
     </MotionProvider>
   );
