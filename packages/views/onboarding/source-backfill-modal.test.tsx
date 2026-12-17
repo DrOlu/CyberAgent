@@ -115,6 +115,7 @@ beforeEach(() => {
     total: mockAgentDoneTotal.value,
   }));
   mockWorkspace.value = { id: "ws-1", slug: "ws-1" };
+  useSessionPromptStore.setState({ prompted: false, surveyPending: false, corner: null });
   setUser(null);
   wipeDismissCounters();
   mockPrefersReducedMotion(true);
@@ -402,6 +403,16 @@ describe("SourceBackfillModal and the other prompts", () => {
     await waitFor(() => expect(mockListIssues).toHaveBeenCalled());
     await waitFor(() => expect(pending()).toBe(false));
     expect(screen.queryByText(/How did you hear about CyberAgent/i)).not.toBeInTheDocument();
+  });
+
+  it("does not auto-open when another prompt already showed in the same session", async () => {
+    useSessionPromptStore.setState({ prompted: true, surveyPending: false });
+    mockAgentDoneTotal.value = 3;
+    setUser(owesSurvey);
+    renderModal();
+    await waitFor(() => expect(mockListIssues).toHaveBeenCalled());
+    await waitFor(() => expect(pending()).toBe(false));
+    expect(screen.queryByText(/How did you hear about Multica/i)).not.toBeInTheDocument();
   });
 
   it("opens on demand from the dev toolbar, even for a user who already answered", async () => {
