@@ -3848,8 +3848,15 @@ describe("IssueDetail (shared)", () => {
           </QueryClientProvider>
         </I18nProvider>,
       );
-      // Within a frame, well before the hold's upper bound.
-      expect(await screen.findByTestId("comment-composer-shell", {}, { timeout: 200 })).toBeInTheDocument();
+      // The release chain is rAF plus one macrotask — a couple of frames.
+      // CyberAgent fork: upstream pins a 200ms lookup here ("well before the
+      // hold's upper bound"), but this fork's monolithic frontend job stalls
+      // whole frames for seconds at a time (see configure({ asyncUtilTimeout:
+      // 8_000 }) in test/setup.ts), and a 200ms window flaked CI on run
+      // 49955376912 with inputs identical to the green run before it. Inherit
+      // the global budget instead; a regression that rides the hold bound
+      // would still surface via the hold tests below.
+      expect(await screen.findByTestId("comment-composer-shell")).toBeInTheDocument();
     });
 
     it("renders the composer while a deep link's timeline is still loading", async () => {
