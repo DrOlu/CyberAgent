@@ -61,7 +61,7 @@ func TestQuickCreateBriefIsolatesExecutionContext(t *testing.T) {
 			}
 
 			for _, want := range []string{
-				"# Multica Agent Runtime",
+				"# CyberAgent Agent Runtime",
 				"## Available Commands",
 				"multica issue create --title",
 				"## Shell Safety",

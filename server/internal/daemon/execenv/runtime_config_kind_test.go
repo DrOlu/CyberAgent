@@ -199,7 +199,7 @@ func TestBuildMetaSkillContentSlimKindMatrix(t *testing.T) {
 	}
 	issueKinds := map[taskKind]bool{kindIssue: true}
 	checks := []sectionCheck{
-		{"# Multica Agent Runtime", allKinds},
+		{"# CyberAgent Agent Runtime", allKinds},
 		{"## Background Task Safety", nonQuickCreateKinds},
 		{"## Agent Identity", nonQuickCreateKinds},
 		{"## Available Commands", allKinds},
