@@ -17,3 +17,4 @@ license, as for the rest of CyberAgent. The server half lives in `server/ee`.
 | Feature |
 | --- |
 | `project-folders` |
+| `secret-scanning` (MUL-10283) |
