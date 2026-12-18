@@ -272,7 +272,16 @@ func TestMembershipStaleHandshakeCannotReceiveContent(t *testing.T) {
 	server := membershipServer(t, hub, mc)
 	conn := connectWS(t, server)
 	defer conn.Close()
-	waitFor(t, "stale handshake registration", func() bool { return totalClients(hub) == 1 })
+	// registerClient exposes the client in h.clients before it joins the
+	// workspace room, so totalClients==1 alone can race this broadcast into
+	// an empty room: the frame is never queued, the writer never re-checks
+	// membership, and the socket stays open (seen as an i/o timeout on
+	// loaded CI runners). Wait for the room join — it implies registration,
+	// consumes no membership checks, and guarantees the broadcast below
+	// reaches the connection's writer.
+	waitFor(t, "stale handshake registration", func() bool {
+		return totalClients(hub) == 1 && hub.HasLocalSubscribers(ScopeWorkspace, testWorkspaceID)
+	})
 	if checks.Load() != 1 {
 		t.Fatal("registration rechecked membership instead of leaving it to the writer")
 	}
