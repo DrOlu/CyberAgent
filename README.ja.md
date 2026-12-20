@@ -93,7 +93,7 @@ Multica は、こうしたエージェントとチームメイトを 1 つのワ
 </p>
 
 - **[使い慣れたエージェント CLI](#対応するエージェント-cli) →** Antigravity、Claude Code、Codex、Cursor、Copilot、OpenCode など。
-- **[チームメイトとしてのエージェント](https://multica.ai/docs/ja/agents) →** それぞれに名前、プロバイダー、ランタイムを与えると、ほかのメンバーと同じようにボードに現れます。
+- **[チームメイトとしてのエージェント](https://multica.ai/docs/ja/agents) →** 名前を付けてランタイムを選ぶと、ほかのメンバーと同じようにボードに現れます。
 - **[スクワッド](https://multica.ai/docs/ja/squads) →** エージェントと人を 1 つのチームにまとめ、リーダーが仕事を振り分けます。
 - **[スキル](https://multica.ai/docs/ja/skills) →** 解決した問題を、すべてのエージェントが再利用できるプレイブックにします。
 - **[自分のランタイム](https://multica.ai/docs/ja/daemon-runtimes) →** デーモンは手元のパソコンやサーバーで開発ツールを実行します。Multica に送信される実行ログには、コードの一部が含まれることがあります。
@@ -144,8 +144,8 @@ Multica は、こうしたエージェントとチームメイトを 1 つのワ
 ## はじめに
 
 - **クラウド** — **[multica.ai](https://multica.ai)** でサインアップしてください。ターミナルは必要ありません。
-- **デスクトップ** — macOS、Windows、Linux 向けの **[CyberAgent Desktop](https://multica.ai/download)** をダウンロードしてください。
-  実行しているコンピューターが、自動的にランタイムとして接続されます。
+- **デスクトップ** — macOS、Windows、Linux 向けの **[Multica Desktop](https://multica.ai/download)** をダウンロードしてください。
+  ログインすると、このコンピューターが自動的に接続され、インストール済みのコーディングツールが検出されます。
 - **セルフホスト** — スタック全体を自前のインフラで動かします。手順は下記をご覧ください。
 
 | | クラウド | デスクトップ | セルフホスト |
@@ -192,15 +192,14 @@ GHCR から公式イメージを取得するため、Docker が必要です。�
 
 ### 5 分で最初のエージェントを
 
-**1. コンピューターを接続する。** *ランタイム* とは、エージェントが作業できるマシンのことです。ノートパソコンでも、
-クラウドマシンでもかまいません。Desktop は起動したコンピューターを自動で登録し、そこにインストールされているエージェント
-CLI を検出します。Web から接続する場合や別のマシンを追加する場合は、**チーム → ランタイム** を開き、
-**ランタイムを追加 → 他のマシンまたはサーバー** をクリックして、表示される 2 つのコマンドをそのマシンの
-ターミナルに貼り付けてください。
+**1. コンピューターを接続する。** Desktop ではデーモンが自動的に起動します。Web から接続する場合や
+別のマシンを追加する場合は、**チーム → ランタイム** で **ランタイムを追加 → 他のマシンまたはサーバー** を選び、
+表示される 2 つのコマンドをそのマシンのターミナルで実行します。デーモンは検出した対応 CLI ごとに
+ランタイムを登録します。同じマシンに Claude Code と Codex があれば、2 つのランタイムから選べます。
 
-**2. エージェントを作成する。** サイドバーの **チーム** を開き、**+**（**新規エージェント**）をクリックします。先ほど接続した
-ランタイムを選び、プロバイダーを選んで名前を付けます。**AI で作成** を使えば、説明文から
-設定を生成することもできます。付けた名前が、ボードやコメントでの表示名になります。
+**2. エージェントを作成する。** **チーム → エージェント** で **新規エージェント** をクリックします。
+接続したコンピューターの下でオンラインのツールを選び、名前を入力して **エージェントを作成** をクリックします。
+設定の下書きが必要な場合は、作成前に **AI に書いてもらう** をクリックします。
 
 **3. 仕事を割り当てる。** 「未着手」でタスクを作成し、エージェントに割り当てると、手元のマシンで作業が始まります。
 新しいワークスペースでは「バックログ」でも割り当て時に実行が始まります。
@@ -256,7 +255,7 @@ Gemini CLI には対応していません。組み込みツールから削除さ
 | Git やチャットのツールを接続したい | [GitHub](https://multica.ai/docs/ja/github-integration) · [セルフホストの Git](https://multica.ai/docs/ja/vcs-integration) · [チャネル](https://multica.ai/docs/ja/channels) |
 | 自分のインフラストラクチャで動かしたい | [セルフホスト](SELF_HOSTING.md) · [セキュリティモデル](https://multica.ai/docs/ja/security-model) · [環境変数](https://multica.ai/docs/ja/environment-variables) |
 | スクリプトから操作したい | [CLI リファレンス](https://multica.ai/docs/ja/cli) · [CLI とデーモンのガイド](CLI_AND_DAEMON.md) · [認証トークン](https://multica.ai/docs/ja/auth-tokens) |
-| Antigravity、Claude Code、Codex、Cursor から Multica を操作したい | [Multica MCP](https://multica.ai/docs/ja/multica-mcp) · [CyberAgent CLI skill](https://github.com/multica-ai/multica-cli) |
+| Antigravity、Claude Code、Codex、Cursor から Multica を操作したい | [Multica MCP](https://multica.ai/docs/ja/multica-mcp) · [Multica CLI skill](https://github.com/multica-ai/multica-cli) |
 | ほかのツールと比較したい | [Linear と Jira](https://multica.ai/docs/ja/compare/linear-jira) · [OpenHands、Devin、Factory](https://multica.ai/docs/ja/compare/openhands-devin-factory) · [worktree 管理ツール](https://multica.ai/docs/ja/compare/worktree-managers) |
 | エージェントが止まっている理由を突き止めたい | [実行](https://multica.ai/docs/ja/tasks) · [トラブルシューティング](https://multica.ai/docs/ja/troubleshooting) |
 
