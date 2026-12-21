@@ -131,13 +131,13 @@ type ExecOptions struct {
 	//      (called right before WarmPool.Park); if Park returns false or the
 	//      process closes without parking, Finish(false, "") destroys the slot.
 	PrepareSessionMCP func(warmHit bool) (*SessionMCPBinding, error)
-	// TaskToken is the task-scoped Multica API credential (mat_...) the server
+	// TaskToken is the task-scoped CyberAgent API credential (mat_...) the server
 	// mints at claim time. CLI backends receive it as MULTICA_TOKEN in the
 	// subprocess environment. Backends that delegate remotely (museapp) forward
-	// it in their wire request so the remote worker can call the Multica API
+	// it in their wire request so the remote worker can call the CyberAgent API
 	// with the same scoped identity. Empty when the server did not provide one.
 	TaskToken string
-	// MulticaServerURL is the Multica API base URL (e.g.
+	// MulticaServerURL is the CyberAgent API base URL (e.g.
 	// https://multica.example.com). Remote backends forward it so the worker
 	// knows where to call; CLI backends get it as MULTICA_SERVER_URL.
 	MulticaServerURL string
