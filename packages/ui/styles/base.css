@@ -327,6 +327,15 @@ html[data-sidebar-resizing="true"] * {
      * Defined for the sync guardrail (scripts/check-style-tokens.mjs)
      * so upstream's additions are never silently dropped again. */
     --sb-gutter: 0px;
+    /* Upstream's ring-hairline utility (base.css) defines --tw-ring-shadow for
+     * its 1-physical-pixel hairline ring. The utility itself is not ported:
+     * its box-shadow composition references Tailwind internals (--tw-inset-shadow,
+     * --tw-inset-ring-shadow, --tw-ring-offset-shadow, --tw-shadow) that nothing
+     * in this snapshot defines, so Check 2 would flag them as dangling. The
+     * token is defined here instead at Tailwind v4's own initial value (0 0
+     * #0000 — no shadow) so Check 1 sees upstream's addition and real ring
+     * utilities, which set the variable directly on the element, still win. */
+    --tw-ring-shadow: 0 0 #0000;
   }
   *::-webkit-scrollbar { width: 6px; height: 6px; }
   *::-webkit-scrollbar-track { background: var(--scrollbar-track); }
