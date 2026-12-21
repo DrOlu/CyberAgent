@@ -326,7 +326,10 @@ describe("theme check", () => {
         /^Contrast, light mode \(display chip\): --foreground is below 4\.5:1 on --input \(1\.\d\d:1\)\. .*--display-chip-pressed-background/,
       ),
     ]);
-    expect(errors('.theme-dark [data-slot="popover-content"] { --input: oklch(0.945 0.004 286); }')).toEqual([
+    // Derive the equality case from the tokens themselves — this fork's
+    // snapshotted tokens.css carries different values than upstream's, and a
+    // hardcoded upstream literal measured 1.13:1 here instead of 1.00:1.
+    expect(errors(`.theme-dark [data-slot="popover-content"] { --input: ${base.dark.get("--foreground")}; }`)).toEqual([
       expect.stringMatching(/^Contrast, dark mode \(display chip\): --foreground is below 4\.5:1 on --input \(1\.00:1\)/),
     ]);
     const split = ".theme-light { --input: #111111; --display-chip-pressed-background: #e6e6e6; }";
@@ -370,7 +373,9 @@ describe("theme check", () => {
       expect.stringMatching(/^warning: Popover highlight, dark mode: --accent is 1\.00:1 against --popover\b/),
     ]);
     // A theme that colours the popover on its own slot is measured there.
-    expect(warnings('.theme-light [data-slot="popover-content"] { --popover: oklch(0.962 0.002 286.375); }')).toEqual([
+    // Set it to the accent the tokens actually declare, so the highlight is
+    // exactly 1.00:1 regardless of fork token drift from upstream.
+    expect(warnings(`.theme-light [data-slot="popover-content"] { --popover: ${base.light.get("--accent")}; }`)).toEqual([
       expect.stringMatching(/^warning: Popover highlight, light mode: --accent is 1\.00:1 against --popover\b/),
     ]);
     // A translucent --accent is measured over the popover.
