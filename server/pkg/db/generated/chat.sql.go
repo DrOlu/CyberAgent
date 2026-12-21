@@ -1128,6 +1128,45 @@ func (q *Queries) GetChatMessageByTaskAssistant(ctx context.Context, taskID pgty
 	return i, err
 }
 
+const getChatSendPosition = `-- name: GetChatSendPosition :one
+WITH head AS (
+    SELECT id
+    FROM agent_task_queue
+    WHERE chat_session_id = $1
+      AND status IN ('queued', 'dispatched', 'running', 'waiting_local_directory', 'deferred')
+      AND regenerate_quick_actions_for IS NULL
+    ORDER BY
+        CASE
+            WHEN status IN ('dispatched', 'running', 'waiting_local_directory') THEN 0
+            WHEN status = 'deferred' THEN 1
+            ELSE 2
+        END,
+        priority DESC, created_at ASC, id ASC
+    LIMIT 1
+)
+SELECT head.id, EXISTS (
+    SELECT 1 FROM agent_task_queue AS followup
+    WHERE followup.chat_session_id = $1
+      AND followup.status = 'queued'
+      AND followup.context->>'queue_after_task_id' = head.id::text
+) AS keep_order
+FROM head
+`
+
+type GetChatSendPositionRow struct {
+	ID        pgtype.UUID `json:"id"`
+	KeepOrder bool        `json:"keep_order"`
+}
+
+// Match ListPendingChatTasksForSession's visible head, including deferred
+// retries. Only automatic follow-ups behind this exact turn block overtaking.
+func (q *Queries) GetChatSendPosition(ctx context.Context, chatSessionID pgtype.UUID) (GetChatSendPositionRow, error) {
+	row := q.db.QueryRow(ctx, getChatSendPosition, chatSessionID)
+	var i GetChatSendPositionRow
+	err := row.Scan(&i.ID, &i.KeepOrder)
+	return i, err
+}
+
 const getChatSession = `-- name: GetChatSession :one
 SELECT id, workspace_id, agent_id, creator_id, title, session_id, work_dir, status, created_at, updated_at, unread_since, runtime_id, last_read_at, is_agent_intro, pinned_at, project_id, explicitly_created_at, is_project_main FROM chat_session
 WHERE id = $1
@@ -1703,27 +1742,6 @@ type HasPendingChatTasksByCreatorParams struct {
 // an empty array yields false.
 func (q *Queries) HasPendingChatTasksByCreator(ctx context.Context, arg HasPendingChatTasksByCreatorParams) (bool, error) {
 	row := q.db.QueryRow(ctx, hasPendingChatTasksByCreator, arg.WorkspaceID, arg.CreatorID, arg.AgentIds)
-	var has_pending bool
-	err := row.Scan(&has_pending)
-	return has_pending, err
-}
-
-const hasPendingChatTurnForSession = `-- name: HasPendingChatTurnForSession :one
-SELECT EXISTS (
-  SELECT 1 FROM agent_task_queue
-  WHERE chat_session_id = $1
-    AND status IN ('queued', 'dispatched', 'running', 'waiting_local_directory', 'deferred')
-    AND regenerate_quick_actions_for IS NULL
-) AS has_pending
-`
-
-// Position-only check for a direct send. Unlike GetPendingChatTask this is an
-// EXISTS query and includes deferred retries: a new user turn must remain a
-// follow-up while an older retry waits for its backoff, otherwise promotion of
-// that retry would make the new message disappear from the visible transcript.
-// Background quick-action regeneration owns no visible turn and is excluded.
-func (q *Queries) HasPendingChatTurnForSession(ctx context.Context, chatSessionID pgtype.UUID) (bool, error) {
-	row := q.db.QueryRow(ctx, hasPendingChatTurnForSession, chatSessionID)
 	var has_pending bool
 	err := row.Scan(&has_pending)
 	return has_pending, err
@@ -2902,6 +2920,7 @@ SELECT
     task.id,
     task.agent_id,
     task.status,
+    task.priority,
     task.created_at,
     -- Only meaningful while status is waiting_local_directory: the daemon
     -- stamps which directory this task is parked on and who holds it, so the
@@ -2909,6 +2928,7 @@ SELECT
     -- renderer reads it only for the waiting one.
     task.wait_reason,
     task.autopilot_run_id,
+    COALESCE(task.context->>'queue_after_task_id', '')::text AS queue_after_task_id,
     message.id AS message_id,
     COALESCE(message.content, '')::text AS content,
     COALESCE(message.message_kind, 'message')::text AS message_kind,
@@ -2937,16 +2957,18 @@ ORDER BY
 `
 
 type ListPendingChatTasksForSessionRow struct {
-	ID             pgtype.UUID        `json:"id"`
-	AgentID        pgtype.UUID        `json:"agent_id"`
-	Status         string             `json:"status"`
-	CreatedAt      pgtype.Timestamptz `json:"created_at"`
-	WaitReason     pgtype.Text        `json:"wait_reason"`
-	AutopilotRunID pgtype.UUID        `json:"autopilot_run_id"`
-	MessageID      pgtype.UUID        `json:"message_id"`
-	Content        string             `json:"content"`
-	MessageKind    string             `json:"message_kind"`
-	WakeupID       pgtype.UUID        `json:"wakeup_id"`
+	ID               pgtype.UUID        `json:"id"`
+	AgentID          pgtype.UUID        `json:"agent_id"`
+	Status           string             `json:"status"`
+	Priority         int32              `json:"priority"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	WaitReason       pgtype.Text        `json:"wait_reason"`
+	AutopilotRunID   pgtype.UUID        `json:"autopilot_run_id"`
+	QueueAfterTaskID string             `json:"queue_after_task_id"`
+	MessageID        pgtype.UUID        `json:"message_id"`
+	Content          string             `json:"content"`
+	MessageKind      string             `json:"message_kind"`
+	WakeupID         pgtype.UUID        `json:"wakeup_id"`
 }
 
 // Returns a claimed task first, then a deferred retry, followed by prioritized
@@ -2970,9 +2992,11 @@ func (q *Queries) ListPendingChatTasksForSession(ctx context.Context, chatSessio
 			&i.ID,
 			&i.AgentID,
 			&i.Status,
+			&i.Priority,
 			&i.CreatedAt,
 			&i.WaitReason,
 			&i.AutopilotRunID,
+			&i.QueueAfterTaskID,
 			&i.MessageID,
 			&i.Content,
 			&i.MessageKind,
@@ -3120,9 +3144,7 @@ FOR UPDATE
 
 // The ids DeleteChatSessionAttachments needs, locked first. The lock waits for
 // a writer that locked a message to bind a file, so the attachment delete
-// that follows sees what that writer committed. The files go before the
-// messages: while attachment.chat_message_id still cascades, deleting the
-// messages first would take the files with them before their URLs are read.
+// that follows sees what that writer committed.
 func (q *Queries) LockChatMessagesBySession(ctx context.Context, chatSessionID pgtype.UUID) ([]pgtype.UUID, error) {
 	rows, err := q.db.Query(ctx, lockChatMessagesBySession, chatSessionID)
 	if err != nil {
@@ -3362,8 +3384,8 @@ FOR UPDATE OF cs
 // The single-session delete path needs no new query: it already holds
 // LockChatSessionForDelete (same FOR UPDATE row lock) across its prune.
 // The finalizer's half of the protocol. No rows means the session is already
-// gone (its cascade NULLs agent_task_queue.chat_session_id), so there is nothing
-// to lock and nothing to restore into.
+// gone (its delete detaches the task, DetachTasksFromChatSession), so there is
+// nothing to lock and nothing to restore into.
 func (q *Queries) LockChatSessionForTask(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error) {
 	row := q.db.QueryRow(ctx, lockChatSessionForTask, id)
 	var id_2 pgtype.UUID
@@ -3451,10 +3473,8 @@ FOR UPDATE OF message
 
 // Locks the MEMBER-TYPED input of a cancelled/edited turn for the caller to
 // delete with DeleteChatMessagesByID. Locking first lets the caller delete the
-// input's files before the rows (MUL-11572): while attachment.chat_message_id
-// still cascades, deleting a row first would take its files with it before
-// their URLs are read, and once it no longer does, the lock waits for a
-// writer binding a file to it.
+// input's files before the rows (MUL-11572): the lock waits for a writer
+// binding a file to it, so the file delete sees what that writer committed.
 //
 // The kickoff exclusion is load-bearing since MUL-5827: an onboarding session's
 // first real turn owns two user rows — the member's message and the adopted
@@ -4548,6 +4568,66 @@ func (q *Queries) UpdateChatSessionTitleIfCurrent(ctx context.Context, arg Updat
 		&i.IsProjectMain,
 	)
 	return i, err
+}
+
+const updateQueuedChatMessageContent = `-- name: UpdateQueuedChatMessageContent :one
+UPDATE chat_message
+SET content = $1
+WHERE id = $2
+  AND chat_session_id = $3
+  AND role = 'user'
+  AND message_kind = 'message'
+RETURNING id, content, created_at
+`
+
+type UpdateQueuedChatMessageContentParams struct {
+	Content       string      `json:"content"`
+	ID            pgtype.UUID `json:"id"`
+	ChatSessionID pgtype.UUID `json:"chat_session_id"`
+}
+
+type UpdateQueuedChatMessageContentRow struct {
+	ID        pgtype.UUID        `json:"id"`
+	Content   string             `json:"content"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+}
+
+// Edits the user prompt of a still-queued follow-up in place without
+// cancelling the task or touching the caller's active composer draft.
+func (q *Queries) UpdateQueuedChatMessageContent(ctx context.Context, arg UpdateQueuedChatMessageContentParams) (UpdateQueuedChatMessageContentRow, error) {
+	row := q.db.QueryRow(ctx, updateQueuedChatMessageContent, arg.Content, arg.ID, arg.ChatSessionID)
+	var i UpdateQueuedChatMessageContentRow
+	err := row.Scan(&i.ID, &i.Content, &i.CreatedAt)
+	return i, err
+}
+
+const updateQueuedChatTaskOrder = `-- name: UpdateQueuedChatTaskOrder :exec
+UPDATE agent_task_queue
+SET priority = $1,
+    created_at = $2
+WHERE id = $3
+  AND chat_session_id = $4
+  AND status = 'queued'
+`
+
+type UpdateQueuedChatTaskOrderParams struct {
+	Priority      int32              `json:"priority"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	ID            pgtype.UUID        `json:"id"`
+	ChatSessionID pgtype.UUID        `json:"chat_session_id"`
+}
+
+// Reorders queued follow-ups without creating priority tiers above existing
+// tasks or disturbing the session's positional head. Callers hold
+// GetAgentForClaimUpdate so ClaimNextTask cannot interleave mid-permutation.
+func (q *Queries) UpdateQueuedChatTaskOrder(ctx context.Context, arg UpdateQueuedChatTaskOrderParams) error {
+	_, err := q.db.Exec(ctx, updateQueuedChatTaskOrder,
+		arg.Priority,
+		arg.CreatedAt,
+		arg.ID,
+		arg.ChatSessionID,
+	)
+	return err
 }
 
 const upsertChatSessionAgentState = `-- name: UpsertChatSessionAgentState :exec

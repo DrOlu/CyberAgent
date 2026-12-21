@@ -35,7 +35,8 @@ export function projectListOptions(wsId: string) {
 export function projectDetailOptions(wsId: string, id: string) {
   return queryOptions({
     queryKey: projectKeys.detail(wsId, id),
-    queryFn: () => api.getProject(id),
+    // Bind every attempt to the key's workspace rather than the ambient one.
+    queryFn: () => api.getProject(id, wsId ? { workspaceId: wsId } : undefined),
   });
 }
 
@@ -56,7 +57,9 @@ export function projectCheckinOptions(wsId: string, id: string, sessionId: strin
       if (run?.status === "running") return 1500;
       if (run?.overdue) return 15_000;
       if (!run?.next_at) return false;
-      const ms = Date.parse(run.next_at) - Date.now();
+      const boundary = Date.parse(run.quiet_boundary ?? "");
+      const due = Date.parse(run.next_at);
+      const ms = (Number.isFinite(boundary) ? Math.min(boundary, due) : due) - Date.now();
       return Number.isFinite(ms) ? (ms > 0 ? ms + 100 : 15_000) : false;
     },
   });

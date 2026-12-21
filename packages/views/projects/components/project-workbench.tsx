@@ -64,9 +64,13 @@ import {
 } from "../../issues/surface/issue-surface";
 import {
   IssuePeekActionsContext,
+  IssuePeekAnchorContext,
   IssuePeekIdContext,
   IssuePeekPreferPlainClickContext,
+  nextOpenPeekState,
+  nextTogglePeekState,
   type IssuePeekActions,
+  type IssuePeekState,
 } from "../../issues/surface/peek-context";
 import { IssueViewHeader } from "../../issue-views/view-header";
 import { PAGE_GUTTER } from "../../layout/page-header";
@@ -267,7 +271,8 @@ export function ProjectWorkbench({
   const [expanded, setExpanded] = useState<boolean>(() =>
     readSavedWorkbenchExpanded(project.id),
   );
-  const [selectedIssueId, setSelectedIssueId] = useState<string | null>(null);
+  const [peek, setPeek] = useState<IssuePeekState | null>(null);
+  const selectedIssueId = peek?.issueId ?? null;
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
   const [issueSearch, setIssueSearch] = useState("");
   const [swappingLead, setSwappingLead] = useState(false);
@@ -355,7 +360,7 @@ export function ProjectWorkbench({
       setEdge(100 * (pane.getBoundingClientRect().left - root.getBoundingClientRect().left) / root.clientWidth);
     }
     setAnchor(fullStore.getState().viewMode === "list" ? captureListAnchor(pane) : null);
-    setSelectedIssueId(null);
+    setPeek(null);
     setRightTab("issues");
     saveWorkbenchTab(project.id, "issues");
     setExpanded(true);
@@ -419,19 +424,23 @@ export function ProjectWorkbench({
     [allIssues, projectIssues, selectedIssueId],
   );
 
+  const showRightRef = useRef(showRight);
+  showRightRef.current = showRight;
+
   const peekActions = useMemo<IssuePeekActions>(
     () => ({
-      open: (issueId) => {
+      open: (issueId, options) => {
         setRightPanelOpen(true);
         setNarrowRight(true);
-        setSelectedIssueId(issueId);
+        setPeek((prev) => nextOpenPeekState(prev, issueId, options));
       },
-      toggle: (issueId) => {
+      toggle: (issueId, options) => {
+        const visible = showRightRef.current;
         setRightPanelOpen(true);
         setNarrowRight(true);
-        setSelectedIssueId((prev) => (prev === issueId ? null : issueId));
+        setPeek((prev) => nextTogglePeekState(prev, issueId, visible, options));
       },
-      close: () => setSelectedIssueId(null),
+      close: () => setPeek(null),
       publishColumns: () => {},
     }),
     [],
@@ -457,7 +466,7 @@ export function ProjectWorkbench({
       if (isEditableShortcutTarget(event.target) || isPortalLayerShortcutTarget(event.target)) return;
       if (hasFullscreenPreview() || useModalStore.getState().modal) return;
       event.preventDefault();
-      setSelectedIssueId(null);
+      setPeek(null);
     }
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
@@ -526,20 +535,9 @@ export function ProjectWorkbench({
     [issueSearch, t],
   );
 
-  const renderLayout = (content: ReactNode) => (
-    <div ref={frame} className="relative isolate min-h-0 min-w-0 flex-1 overflow-hidden bg-page-canvas">
-      <AnimatePresence initial={false}>
-        <WorkbenchLayer key={expanded ? "full" : "split"} expanded={expanded} split={edge}>
-          <ListAnchorContext.Provider value={anchor}>
-            {content}
-          </ListAnchorContext.Provider>
-        </WorkbenchLayer>
-      </AnimatePresence>
-    </div>
-  );
-
-  // Expanded full-width mode: Issues-only native surface (no Overview tab), with Restore split in-place.
-  if (expanded) {
+  // Expanded full-width Issues layer (overlaid when expanded so the split chat
+  // subtree stays mounted underneath with zero Virtuoso/draft teardown, A5).
+  const expandedContent = expanded ? (() => {
     const restoreSplitButton = (
       <Tooltip>
         <TooltipTrigger
@@ -576,7 +574,7 @@ export function ProjectWorkbench({
       </span>
     ) : null;
 
-    return renderLayout(
+    return (
       <IssueSurface
         scope={issueScope}
         modes={[...FULL_PROJECT_MODES]}
@@ -606,7 +604,7 @@ export function ProjectWorkbench({
         )}
       />
     );
-  }
+  })() : null;
 
   const rightPane = (
     <section
@@ -620,46 +618,48 @@ export function ProjectWorkbench({
       <AnimatePresence initial={false}>
         {selectedIssueId && (
           <WorkbenchDetail key={selectedIssueId}>
-            <IssueDetail
-              issueId={selectedIssueId}
-              variant="peek"
-              defaultSidebarOpen={false}
-              onDelete={() => setSelectedIssueId(null)}
-              leadingAction={
-                <button
-                  type="button"
-                  ref={focusBack}
-                  data-testid="project-workbench-back-btn"
-                  onClick={() => setSelectedIssueId(null)}
-                  className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-label text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground cursor-pointer"
-                >
-                  <ArrowLeft className="size-3.5" />
-                  <span>
-                    {rightTab === "overview"
-                      ? t(($) => $.workbench.tab_overview)
-                      : t(($) => $.workbench.tab_issues)}
-                  </span>
-                </button>
-              }
-              trailingActions={
-                selectedIssue ? (
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <AppLink
-                          href={wsPaths.issueDetail(issueRouteRef(selectedIssue))}
-                          aria-label={t(($) => $.workbench.open_full_page)}
-                          className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
-                        >
-                          <ArrowUpRight className="size-3.5" />
-                        </AppLink>
-                      }
-                    />
-                    <TooltipContent side="bottom">{t(($) => $.workbench.open_full_page)}</TooltipContent>
-                  </Tooltip>
-                ) : undefined
-              }
-            />
+            <IssuePeekAnchorContext.Provider value={null}>
+              <IssueDetail
+                issueId={selectedIssueId}
+                variant="peek"
+                defaultSidebarOpen={false}
+                onDelete={() => setPeek(null)}
+                leadingAction={
+                  <button
+                    type="button"
+                    ref={focusBack}
+                    data-testid="project-workbench-back-btn"
+                    onClick={() => setPeek(null)}
+                    className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-label text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground cursor-pointer"
+                  >
+                    <ArrowLeft className="size-3.5" />
+                    <span>
+                      {rightTab === "overview"
+                        ? t(($) => $.workbench.tab_overview)
+                        : t(($) => $.workbench.tab_issues)}
+                    </span>
+                  </button>
+                }
+                trailingActions={
+                  selectedIssue ? (
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <AppLink
+                            href={wsPaths.issueDetail(issueRouteRef(selectedIssue))}
+                            aria-label={t(($) => $.workbench.open_full_page)}
+                            className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
+                          >
+                            <ArrowUpRight className="size-3.5" />
+                          </AppLink>
+                        }
+                      />
+                      <TooltipContent side="bottom">{t(($) => $.workbench.open_full_page)}</TooltipContent>
+                    </Tooltip>
+                  ) : undefined
+                }
+              />
+            </IssuePeekAnchorContext.Provider>
           </WorkbenchDetail>
         )}
       </AnimatePresence>
@@ -800,52 +800,76 @@ export function ProjectWorkbench({
     </section>
   );
 
-  // Keep both panes mounted across toggles. The chat reflows once at its
-  // destination width, while the right pane slides across the divider.
+  // Keep both panes mounted across toggles — including Expand Issues — so the
+  // left Lead Agent chat retains its Virtuoso scroll position, open WorkLogs,
+  // and live composer state with zero remount cost.
   const single = !showRight || narrow;
-  return renderLayout(
-    <IssuePeekActionsContext.Provider value={peekActions}>
-      <IssuePeekIdContext.Provider value={selectedIssueId}>
-        <IssuePeekPreferPlainClickContext.Provider value={true}>
-          <ResizablePanelGroup
-            orientation="horizontal"
-            className="relative isolate min-h-0 flex-1 overflow-hidden"
-            defaultLayout={defaultLayout}
-            disabled={single}
-            onLayoutChanged={single ? undefined : onLayoutChanged}
-          >
-            <ResizablePanel id="chat" defaultSize="48%" minSize={narrow ? 0 : CHAT_MIN} style={{ overflow: "visible" }}>
-              <div inert={narrow && showRight} className={cn("h-full", single && "absolute inset-0")}>
-                <ProjectWorkbenchChat
-                  project={project}
-                  sessionId={sessionId}
-                  onSwapLeadAgent={handleSwapLeadAgent}
-                  projectIssueStatusKey={projectIssueStatusKey}
-                  swappingLead={swappingLead}
-                  menu={menu}
-                  visible={!narrow || !showRight}
-                  rightPanelOpen={showRight}
-                  toggleRef={toggleRef}
-                  onToggleRightPanel={() => narrow ? toggleNarrow(true) : setRightPanelOpen((v) => !v)}
-                />
-              </div>
-            </ResizablePanel>
-            <ResizableHandle disabled={single} className={single ? "invisible" : "z-20"} />
-            <ResizablePanel id="workspace" defaultSize="52%" minSize={narrow ? 0 : PROJECT_MIN} style={{ overflow: "visible" }}>
-              <div
-                inert={!showRight}
-                className={cn(
-                  "z-10 h-full transition-[translate,visibility] duration-200 ease-ui-out motion-reduce:transition-none",
-                  narrow ? "absolute inset-0" : "relative",
-                  !showRight && "invisible translate-x-full",
-                )}
-              >
-                {rightPane}
-              </div>
-            </ResizablePanel>
-          </ResizablePanelGroup>
-        </IssuePeekPreferPlainClickContext.Provider>
-      </IssuePeekIdContext.Provider>
-    </IssuePeekActionsContext.Provider>
+  const visiblePeekId = !expanded && showRight ? selectedIssueId : null;
+  const visibleAnchorId = !expanded && showRight ? (peek?.anchorId ?? null) : null;
+  return (
+    <div ref={frame} className="relative isolate min-h-0 min-w-0 flex-1 overflow-hidden bg-page-canvas">
+      <div
+        aria-hidden={expanded || undefined}
+        inert={expanded || undefined}
+        className={cn("flex h-full min-h-0 flex-1 flex-col", expanded && "hidden")}
+      >
+        <ListAnchorContext.Provider value={expanded ? null : anchor}>
+          <IssuePeekActionsContext.Provider value={peekActions}>
+            <IssuePeekIdContext.Provider value={visiblePeekId}>
+              <IssuePeekAnchorContext.Provider value={visibleAnchorId}>
+                <IssuePeekPreferPlainClickContext.Provider value={true}>
+                  <ResizablePanelGroup
+                    orientation="horizontal"
+                    className="relative isolate min-h-0 flex-1 overflow-hidden"
+                    defaultLayout={defaultLayout}
+                    disabled={single}
+                    onLayoutChanged={single ? undefined : onLayoutChanged}
+                  >
+                    <ResizablePanel id="chat" defaultSize="48%" minSize={narrow ? 0 : CHAT_MIN} style={{ overflow: "visible" }}>
+                      <div inert={expanded || (narrow && showRight)} className={cn("h-full", single && "absolute inset-0")}>
+                        <ProjectWorkbenchChat
+                          project={project}
+                          sessionId={sessionId}
+                          onSwapLeadAgent={handleSwapLeadAgent}
+                          projectIssueStatusKey={projectIssueStatusKey}
+                          swappingLead={swappingLead}
+                          menu={menu}
+                          visible={!expanded && (!narrow || !showRight)}
+                          rightPanelOpen={showRight}
+                          toggleRef={toggleRef}
+                          onToggleRightPanel={() => narrow ? toggleNarrow(true) : setRightPanelOpen((v) => !v)}
+                        />
+                      </div>
+                    </ResizablePanel>
+                    <ResizableHandle disabled={single} className={single ? "invisible" : "z-20"} />
+                    <ResizablePanel id="workspace" defaultSize="52%" minSize={narrow ? 0 : PROJECT_MIN} style={{ overflow: "visible" }}>
+                      <div
+                        inert={expanded || !showRight}
+                        className={cn(
+                          "z-10 h-full transition-[translate,visibility] duration-200 ease-ui-out motion-reduce:transition-none",
+                          narrow ? "absolute inset-0" : "relative",
+                          !showRight && "invisible translate-x-full",
+                        )}
+                      >
+                        {rightPane}
+                      </div>
+                    </ResizablePanel>
+                  </ResizablePanelGroup>
+                </IssuePeekPreferPlainClickContext.Provider>
+              </IssuePeekAnchorContext.Provider>
+            </IssuePeekIdContext.Provider>
+          </IssuePeekActionsContext.Provider>
+        </ListAnchorContext.Provider>
+      </div>
+      <AnimatePresence initial={false}>
+        {expanded && expandedContent && (
+          <WorkbenchLayer key="full" expanded={true} split={edge}>
+            <ListAnchorContext.Provider value={anchor}>
+              {expandedContent}
+            </ListAnchorContext.Provider>
+          </WorkbenchLayer>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
