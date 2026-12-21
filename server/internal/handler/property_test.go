@@ -1203,7 +1203,22 @@ func TestListIssuesPropertyFilterAndSort(t *testing.T) {
 	}
 
 	// OR within a definition: "true" plus "no value" covers set and unset.
-	both := ids(listIssues(noValueQuery("true", "__none__")))
+	// ListIssues caps limit at 100 server-side, so a single windowed page can
+	// hide the target (position 1000, last by sort) when earlier tests in this
+	// shared-workspace package leave checkbox-less issues behind — union the
+	// offset pages so presence never depends on where the window ends.
+	pageThrough := func(query string) map[string]int {
+		found := ids(listIssues(query))
+		for offset := 100; len(found) == offset; offset += 100 {
+			for id, idx := range ids(listIssues(query + fmt.Sprintf("&offset=%d", offset))) {
+				if _, seen := found[id]; !seen {
+					found[id] = idx
+				}
+			}
+		}
+		return found
+	}
+	both := pageThrough(noValueQuery("true", "__none__"))
 	if _, present := both[target]; !present {
 		t.Fatalf("OR no-value filter missed the set issue")
 	}
