@@ -42,7 +42,7 @@
     --chart-4: 214 76.8% 83.3%;
     --chart-5: 214 73.1% 91.1%;
 
-    /* Multica semantic tokens (light mode, WCAG AA calibrated) */
+    /* CyberAgent semantic tokens (light mode, WCAG AA calibrated) */
     --brand: 210 100% 44.5%;
     --brand-foreground: 0 0% 98.5%;
     --success: 133 90.4% 23.8%;
@@ -83,7 +83,7 @@
     --chart-4: 214 33.7% 32.1%;
     --chart-5: 214 24% 20.9%;
 
-    /* Multica semantic tokens (dark mode, independently brightened for dark surfaces) */
+    /* CyberAgent semantic tokens (dark mode, independently brightened for dark surfaces) */
     --brand: 213 83.3% 59.7%;
     --brand-foreground: 0 0% 98.5%;
     --success: 124 40.8% 56.1%;
