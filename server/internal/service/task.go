@@ -94,6 +94,10 @@ type TaskService struct {
 	// state for a self-hosted deployment with no MULTICA_LLM_* configuration.
 	// Wired in router.go from the same *llm.Client that backs chat auto-titling.
 	QuickActions ChatQuickActionsLLM
+	// CommentTriggers starts the agents mentioned in a run's final output when
+	// CompleteTask saves that output as the agent's comment. Posted comments run
+	// the trigger pipeline from their own request. Nil disables the dispatch.
+	CommentTriggers CommentTriggerDispatcher
 	// quickActionsInFlight (chat session id -> struct{}{}) and
 	// quickActionsRunning admit suggestion passes: one per session, and a
 	// process-wide ceiling. Both zero values are usable, so a TaskService built
@@ -110,6 +114,14 @@ type TaskService struct {
 type SourceContextObjectStore interface {
 	DeleteObject(ctx context.Context, key string) error
 	KeyFromURL(rawURL string) string
+}
+
+// CommentTriggerDispatcher runs the comment trigger pipeline for a comment the
+// service wrote on an agent's behalf. Implemented by internal/handler.Handler,
+// which owns that pipeline. It returns nothing because the comment and the
+// completion are already committed: a failed dispatch is logged, not reported.
+type CommentTriggerDispatcher interface {
+	DispatchSynthesizedCommentTriggers(ctx context.Context, issue db.Issue, comment db.Comment)
 }
 
 // ComposioOverlayBuilder is the seam TaskService uses to build the per-task
@@ -3266,13 +3278,18 @@ func (s *TaskService) CancelTasksForAgent(ctx context.Context, agentID pgtype.UU
 		return nil, err
 	}
 	for _, t := range cancelled {
+		if ctx.Err() != nil {
+			break
+		}
 		s.captureTaskCancelled(ctx, t)
 		s.broadcastTaskEvent(ctx, protocol.EventTaskCancelled, t)
 	}
 	// Reconcile once after the loop — agent transitions from
 	// working→available based on remaining task counts, no need to call
 	// per row (the rows we just cancelled all belong to the same agent).
-	s.ReconcileAgentStatus(ctx, agentID)
+	// Detach from request cancellation so a client disconnect mid-broadcast
+	// cannot leave the agent stuck working after the cancel tx committed.
+	s.ReconcileAgentStatus(context.WithoutCancel(ctx), agentID)
 	s.notifyTasksFinished(cancelled)
 	return cancelled, nil
 }
@@ -3511,7 +3528,10 @@ func (s *TaskService) CancelTaskWithResult(ctx context.Context, taskID pgtype.UU
 				return fmt.Errorf("cancel queued task: %w", err)
 			}
 			cancelledChatMessage, err = s.settleQueuedChatInput(ctx, qtx, task, opts.QueueAction)
-			return err
+			if err != nil {
+				return err
+			}
+			return SettleAutopilotRunsForTerminalTasks(ctx, qtx, task)
 		})
 	} else {
 		// The status flip and the chat resume-pointer advance commit together. Split
@@ -3554,17 +3574,19 @@ func (s *TaskService) CancelTaskWithResult(ctx context.Context, taskID pgtype.UU
 			}
 			// CancelAgentTaskByUser appends the recovery receipt in the same
 			// statement, so the returned row already carries it.
-			chatSupplements, err = s.settleTerminalTaskState(ctx, qtx, cancelled)
+			chatSupplements, err = s.settleTerminalTaskStateDeferredAutopilot(ctx, qtx, cancelled)
 			if err != nil {
 				return err
 			}
-			if !cancelled.ChatSessionID.Valid {
-				return nil
+			if cancelled.ChatSessionID.Valid {
+				if err := qtx.AdvanceCancelledChatSessionPointer(ctx, cancelled.ID); err != nil {
+					return err
+				}
+				if err := qtx.AdvanceCancelledChatSessionAgentState(ctx, cancelled.ID); err != nil {
+					return err
+				}
 			}
-			if err := qtx.AdvanceCancelledChatSessionPointer(ctx, cancelled.ID); err != nil {
-				return err
-			}
-			return qtx.AdvanceCancelledChatSessionAgentState(ctx, cancelled.ID)
+			return SettleAutopilotRunsForTerminalTasks(ctx, qtx, cancelled)
 		})
 	}
 	if errors.Is(err, ErrTaskNoLongerQueued) {
@@ -5501,8 +5523,9 @@ func (s *TaskService) CompleteTaskWithTransition(ctx context.Context, taskID pgt
 		}
 
 		// Atomic with the status flip: a crash between the two would leave a
-		// finished obligation looking pending forever.
-		chatSupplements, err = s.settleTerminalTaskState(ctx, qtx, t)
+		// finished obligation looking pending forever. Autopilot quota
+		// settlement runs at the very end of the tx after chat session writes.
+		chatSupplements, err = s.settleTerminalTaskStateDeferredAutopilot(ctx, qtx, t)
 		if err != nil {
 			return err
 		}
@@ -5578,7 +5601,7 @@ func (s *TaskService) CompleteTaskWithTransition(ctx context.Context, taskID pgt
 			}
 			chatAssistantMsg = msg
 		}
-		return nil
+		return SettleAutopilotRunsForTerminalTasks(ctx, qtx, t)
 	}); err != nil {
 		// When parallel agents race, a task may already be completed,
 		// cancelled, or failed by the time this call runs. The UPDATE
@@ -5624,20 +5647,28 @@ func (s *TaskService) CompleteTaskWithTransition(ctx context.Context, taskID pgt
 	// for assignment-triggered tasks it is NULL and the fallback is top-level.
 	// Chat tasks have no IssueID and are handled separately below.
 	if task.IssueID.Valid {
-		suppressNoActionComment, err := HasSquadLeaderNoActionEvaluationForTask(ctx, s.Queries, task)
-		if err != nil {
+		suppressNoActionComment, noActionErr := HasSquadLeaderNoActionEvaluationForTask(ctx, s.Queries, task)
+		if noActionErr != nil {
 			slog.Warn("checking squad leader no_action evaluation failed",
 				"task_id", util.UUIDToString(task.ID),
 				"issue_id", util.UUIDToString(task.IssueID),
 				"agent_id", util.UUIDToString(task.AgentID),
-				"error", err,
+				"error", noActionErr,
 			)
 		}
-		agentCommented, _ := s.Queries.HasAgentCommentedSince(ctx, db.HasAgentCommentedSinceParams{
+		agentCommented, commentedErr := s.Queries.HasAgentCommentedSince(ctx, db.HasAgentCommentedSinceParams{
 			IssueID:  task.IssueID,
 			AuthorID: task.AgentID,
 			Since:    task.StartedAt,
 		})
+		if commentedErr != nil {
+			slog.Warn("checking agent comments before fallback comment failed",
+				"task_id", util.UUIDToString(task.ID),
+				"issue_id", util.UUIDToString(task.IssueID),
+				"agent_id", util.UUIDToString(task.AgentID),
+				"error", commentedErr,
+			)
+		}
 		hasSupplement, err := s.Queries.TaskHasSupplement(ctx, task.ID)
 		if err != nil {
 			slog.Warn("checking task supplements before fallback comment failed",
@@ -5669,8 +5700,14 @@ func (s *TaskService) CompleteTaskWithTransition(ctx context.Context, taskID pgt
 					} else {
 						// Redact first, then bound: a runaway raw-stream Output (GH #5455)
 						// must never reach the issue thread, even as a clipped excerpt.
-						content := truncateFallbackCommentBody(redact.Text(body), maxSynthesizedFallbackCommentRunes)
-						s.createAgentComment(ctx, task.IssueID, task.AgentID, content, "comment", task.TriggerCommentID, task.ID)
+						content := truncateFallbackCommentBody(redact.Prose(body), maxSynthesizedFallbackCommentRunes)
+						issue, comment, created := s.createAgentComment(ctx, task.IssueID, task.AgentID, content, "comment", task.TriggerCommentID, task.ID)
+						// A failed check still shows the output, but it may repeat a
+						// comment that already started its mentions, or follow a
+						// recorded no_action, so it must not start anyone.
+						if created && noActionErr == nil && commentedErr == nil && s.CommentTriggers != nil {
+							s.CommentTriggers.DispatchSynthesizedCommentTriggers(ctx, issue, comment)
+						}
 					}
 				}
 			}
@@ -5834,7 +5871,7 @@ func (s *TaskService) writeChatCompletionOutcome(ctx context.Context, qtx *db.Qu
 	}
 	switch {
 	case !isEmpty:
-		params.Content = redact.Text(body)
+		params.Content = redact.Prose(body)
 		// message_kind left NULL → COALESCE defaults to 'message'.
 		//
 		// The one exception is now a deploy-window case. The server writes the
@@ -6301,8 +6338,9 @@ func (s *TaskService) failTaskWithTransition(ctx context.Context, taskID pgtype.
 		// Atomic with the status flip, same as the completion path. A failed
 		// coordinator that already received the recovery comment has consumed
 		// the obligation: the pre-existing delivered_comment_ids coverage check
-		// never looked at the covering task's status either.
-		chatSupplements, err = s.settleTerminalTaskState(ctx, qtx, t)
+		// never looked at the covering task's status either. Autopilot quota
+		// settlement runs at the very end of the tx after chat failure writes.
+		chatSupplements, err = s.settleTerminalTaskStateDeferredAutopilot(ctx, qtx, t)
 		if err != nil {
 			return err
 		}
@@ -6346,7 +6384,7 @@ func (s *TaskService) failTaskWithTransition(ctx context.Context, taskID pgtype.
 				}
 			}
 		}
-		return nil
+		return SettleAutopilotRunsForTerminalTasks(ctx, qtx, t)
 	}); err != nil {
 		if existing, lookupErr := s.Queries.GetAgentTask(ctx, taskID); lookupErr == nil {
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -7522,7 +7560,24 @@ const (
 // task-row -> dependent-row lock order without making task status writes depend
 // on database trigger behavior.
 func SettleTerminalTaskState(ctx context.Context, q *db.Queries, tasks ...db.AgentTaskQueue) error {
-	_, err := settleTerminalTaskStateWithService(ctx, nil, q, tasks...)
+	_, err := settleTerminalTaskStateWithService(ctx, nil, q, true, tasks...)
+	return err
+}
+
+// SettleTerminalTaskStateDeferredAutopilot settles per-task receipts and
+// supplements without locking autopilot_run / autopilot_quota_period.
+//
+// Composite transactions that cancel multiple batches of tasks (such as member
+// removal across own runtimes, departed-member assets, and shared runtimes, or
+// multi-runtime profile teardown) MUST use this variant for each intermediate
+// batch and call SettleAutopilotRunsForTerminalTasks ONCE with the union of
+// all cancelled tasks right before tx.Commit(). Locking the workspace-wide
+// autopilot_quota_period row before acquiring locks on subsequent task rows
+// would invert the canonical agent_task_queue -> autopilot_quota_period lock
+// order and deadlock (40P01) against concurrent task completions in the same
+// billing period.
+func SettleTerminalTaskStateDeferredAutopilot(ctx context.Context, q *db.Queries, tasks ...db.AgentTaskQueue) error {
+	_, err := settleTerminalTaskStateWithService(ctx, nil, q, false, tasks...)
 	return err
 }
 
@@ -7530,16 +7585,27 @@ func SettleTerminalTaskState(ctx context.Context, q *db.Queries, tasks ...db.Age
 // TaskService (such as Lead clear) that need to broadcast any restored chat
 // supplement drafts after committing.
 func SettleTerminalTaskStateWithSupplements(ctx context.Context, q *db.Queries, tasks ...db.AgentTaskQueue) (ChatSupplementSettlement, error) {
-	return settleTerminalTaskStateWithService(ctx, nil, q, tasks...)
+	return settleTerminalTaskStateWithService(ctx, nil, q, true, tasks...)
+}
+
+// SettleTerminalTaskStateWithSupplementsDeferredAutopilot is the deferred-quota
+// variant of SettleTerminalTaskStateWithSupplements for transactions that write
+// additional rows before committing.
+func SettleTerminalTaskStateWithSupplementsDeferredAutopilot(ctx context.Context, q *db.Queries, tasks ...db.AgentTaskQueue) (ChatSupplementSettlement, error) {
+	return settleTerminalTaskStateWithService(ctx, nil, q, false, tasks...)
 }
 
 // Callers that can requeue or restore Chat guidance publish the returned
 // settlement only after their terminal transaction commits.
 func (s *TaskService) settleTerminalTaskState(ctx context.Context, q *db.Queries, tasks ...db.AgentTaskQueue) (ChatSupplementSettlement, error) {
-	return settleTerminalTaskStateWithService(ctx, s, q, tasks...)
+	return settleTerminalTaskStateWithService(ctx, s, q, true, tasks...)
 }
 
-func settleTerminalTaskStateWithService(ctx context.Context, s *TaskService, q *db.Queries, tasks ...db.AgentTaskQueue) (ChatSupplementSettlement, error) {
+func (s *TaskService) settleTerminalTaskStateDeferredAutopilot(ctx context.Context, q *db.Queries, tasks ...db.AgentTaskQueue) (ChatSupplementSettlement, error) {
+	return settleTerminalTaskStateWithService(ctx, s, q, false, tasks...)
+}
+
+func settleTerminalTaskStateWithService(ctx context.Context, s *TaskService, q *db.Queries, settleAutopilot bool, tasks ...db.AgentTaskQueue) (ChatSupplementSettlement, error) {
 	var out ChatSupplementSettlement
 	if len(tasks) == 0 {
 		return out, nil
@@ -7561,7 +7627,44 @@ func settleTerminalTaskStateWithService(ctx context.Context, s *TaskService, q *
 			out.append(next)
 		}
 	}
-	return out, SettleDeliveredDelegatedFailureRecoveries(ctx, q, tasks...)
+	if err := SettleDeliveredDelegatedFailureRecoveries(ctx, q, tasks...); err != nil {
+		return out, err
+	}
+	if !settleAutopilot {
+		return out, nil
+	}
+	// Settle linked task-backed autopilot runs and their quota reservations
+	// last in the transaction so the workspace-level autopilot_quota_period
+	// row lock is held for the shortest possible window before commit.
+	return out, SettleAutopilotRunsForTerminalTasks(ctx, q, tasks...)
+}
+
+// SettleAutopilotRunsForTerminalTasks atomically transitions task-backed
+// autopilot_run rows (run_only and chat_turn) to completed/failed and settles
+// their quota reservations in the caller's transaction. Tasks without an
+// autopilot_run_id (the common case) incur zero database queries.
+//
+// Callers that used SettleTerminalTaskStateDeferredAutopilot across multiple
+// cancellation batches MUST call this once with all cancelled tasks after all
+// task locks have been acquired (right before tx.Commit()).
+func SettleAutopilotRunsForTerminalTasks(ctx context.Context, q *db.Queries, tasks ...db.AgentTaskQueue) error {
+	var autopilotTaskIDs []pgtype.UUID
+	for _, task := range tasks {
+		if !task.AutopilotRunID.Valid {
+			continue
+		}
+		if task.Status != "completed" && task.Status != "failed" && task.Status != "cancelled" {
+			continue
+		}
+		autopilotTaskIDs = append(autopilotTaskIDs, task.ID)
+	}
+	if len(autopilotTaskIDs) == 0 {
+		return nil
+	}
+	if _, err := q.SettleAutopilotRunsByTasks(ctx, autopilotTaskIDs); err != nil {
+		return fmt.Errorf("settle autopilot runs for terminal tasks: %w", err)
+	}
+	return nil
 }
 
 // SettleDeliveredDelegatedFailureRecoveries retires every delegated-failure
@@ -9162,7 +9265,9 @@ func commentEventFields(c db.Comment) map[string]any {
 	}
 }
 
-func (s *TaskService) createAgentComment(ctx context.Context, issueID, agentID pgtype.UUID, content, commentType string, parentID, sourceTaskID pgtype.UUID) {
+// createAgentComment saves and publishes a comment on an agent's behalf. ok is
+// false when nothing was saved. It never starts an agent: see CommentTriggers.
+func (s *TaskService) createAgentComment(ctx context.Context, issueID, agentID pgtype.UUID, content, commentType string, parentID, sourceTaskID pgtype.UUID) (_ db.Issue, _ db.Comment, ok bool) {
 	if content == "" {
 		return
 	}
@@ -9218,6 +9323,7 @@ func (s *TaskService) createAgentComment(ctx context.Context, issueID, agentID p
 		Payload:     payload,
 	})
 	s.AutoUnresolveThreadOnReply(ctx, rootComment, util.UUIDToString(issue.WorkspaceID), "agent", util.UUIDToString(agentID), sourceTaskID)
+	return issue, comment, true
 }
 
 // AutoUnresolveThreadOnReply clears resolved_at on the thread root when a
