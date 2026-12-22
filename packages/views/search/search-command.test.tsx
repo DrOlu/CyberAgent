@@ -24,7 +24,8 @@ import { issueViewEverywhereOptions } from "@multica/core/issue-views/queries";
 import { projectListOptions } from "@multica/core/projects/queries";
 import { docDetailOptions, docTreeOptions } from "@multica/core/docs";
 import { I18nProvider } from "@multica/core/i18n/react";
-import { issueDetailOptions, issueTasksOptions, issueTimelineOptions } from "@multica/core/issues/queries";
+import { issueDetailOptions, issueSubscribersOptions, issueTasksOptions, issueTimelineOptions } from "@multica/core/issues/queries";
+import { pinListOptions } from "@multica/core/pins";
 import { autopilotListOptions } from "@multica/core/autopilots/queries";
 import { createChatStore, registerChatStore, useChatStore } from "@multica/core/chat";
 import { chatSessionsOptions } from "@multica/core/chat/queries";
@@ -1340,6 +1341,42 @@ describe("SearchCommand", () => {
       expect(requestedKeys).not.toContain(JSON.stringify(issueTasksOptions("issue-1").queryKey));
     });
 
+    it("renders unified PinToggleIcon and BellToggleIcon for issue and project pin/subscribe commands while keeping action labels", async () => {
+      seed(pinListOptions("ws-test", ME), [
+        { id: "pin-1", workspace_id: "ws-test", user_id: ME, item_type: "issue", item_id: "issue-1", position: 0, created_at: "2026-01-01T00:00:00Z" },
+      ]);
+      seed(issueSubscribersOptions("issue-1"), [
+        { issue_id: "issue-1", user_type: "member", user_id: ME, created_at: "2026-01-01T00:00:00Z" },
+      ]);
+      const user = userEvent.setup();
+      const { unmount } = renderSearch();
+      await user.type(input(), ">");
+
+      const unpinItem = document.querySelector('[data-value="command:context-issue:issue-pin"]');
+      const unsubItem = document.querySelector('[data-value="command:context-issue:issue-subscribe"]');
+      expect(unpinItem).toHaveTextContent("Unpin from sidebar");
+      expect(unpinItem?.querySelector('[data-slot="pin-toggle-icon"]')).toHaveAttribute("data-pinned", "true");
+      expect(unpinItem?.querySelector(".icon-pin-off")).toBeNull();
+      expect(unsubItem).toHaveTextContent("Unsubscribe");
+      expect(unsubItem?.querySelector('[data-slot="bell-toggle-icon"]')).toHaveAttribute("data-active", "true");
+      expect(unsubItem?.querySelector(".icon-bell-off")).toBeNull();
+      unmount();
+
+      // Switch to an unpinned project context to verify context-commands pin icon too.
+      act(() => {
+        for (const token of registered.splice(0)) useCommandBarContextStore.getState().unregister(token);
+      });
+      registerContext({
+        kind: "project",
+        project: { id: "proj-1", title: "Shared project", archived_at: null },
+      } as CommandBarContext);
+      renderSearch();
+      await user.type(input(), ">");
+      const projectPinItem = document.querySelector('[data-value="command:context-project:project-pin"]');
+      expect(projectPinItem).toHaveTextContent("Pin to sidebar");
+      expect(projectPinItem?.querySelector('[data-slot="pin-toggle-icon"]')).toHaveAttribute("data-pinned", "false");
+    });
+
     it("offers a guest no Assign action on a person's best match (MUL-9883)", async () => {
       seed(memberListOptions("ws-test"), [
         { ...makeMember(ME, "Me Myself", "me@example.com"), role: "guest" },
@@ -2461,9 +2498,9 @@ describe("SearchCommand", () => {
       renderSearch();
 
       await user.type(input(), "API token");
-      expect(renderedValues()).toContain("setting:tokens");
+      expect(renderedValues()).toContain("setting:access#tokens");
       fireEvent.keyDown(input(), { key: "Enter" });
-      expect(mockPush).toHaveBeenCalledWith("/ws-test/settings?tab=tokens");
+      expect(mockPush).toHaveBeenCalledWith("/ws-test/settings?tab=access&section=tokens");
 
       act(() => useSearchStore.getState().setOpen(true));
       mockPush.mockClear();
@@ -2790,7 +2827,8 @@ describe("SearchCommand", () => {
       expect(renderedValues()).toContain("setting:billing");
       memberView.unmount();
 
-      // Guests see personal settings but never workspace settings.
+      // Guests see personal settings (including API tokens) but never workspace
+      // settings or workspace-scoped MCP/logs entries.
       seed(memberListOptions("ws-test"), [
         { ...makeMember(ME, "Me Myself", "me@example.com"), role: "guest" },
       ]);
@@ -2798,6 +2836,15 @@ describe("SearchCommand", () => {
       await user.type(input(), "Git");
       expect(renderedValues()).toContain("setting:profile#git-identity");
       expect(renderedValues()).not.toContain("setting:code#github");
+      await user.clear(input());
+      await user.type(input(), "External clients");
+      expect(renderedValues()).not.toContain("setting:access#mcp");
+      await user.clear(input());
+      await user.type(input(), "Logs");
+      expect(renderedValues()).not.toContain("setting:access#logs");
+      await user.clear(input());
+      await user.type(input(), "API token");
+      expect(renderedValues()).toContain("setting:access#tokens");
     });
 
     it("includes desktop device tabs only inside the desktop shell", async () => {
@@ -2832,7 +2879,7 @@ describe("SearchCommand", () => {
       await user.type(zhInput, "Git");
       const group = await screen.findByRole("group", { name: "设置" });
       expect(within(group).getByText("设置 › 个人资料")).toBeInTheDocument();
-      expect(within(group).getAllByText("设置 › 代码").length).toBeGreaterThanOrEqual(2);
+      expect(within(group).getAllByText("设置 › 代码托管").length).toBeGreaterThanOrEqual(2);
 
       // Searching "通知" keeps Inbox page as Enter target ahead of Notifications settings.
       await user.clear(zhInput);
@@ -2843,6 +2890,23 @@ describe("SearchCommand", () => {
       await user.clear(zhInput);
       await user.type(zhInput, "kuaijiejian");
       expect(renderedValues()).toContain("setting:shortcuts");
+
+      // English keywords also find localized settings entries and direct sub-views in non-English locales.
+      await user.clear(zhInput);
+      await user.type(zhInput, "shortcut");
+      expect(renderedValues()).toContain("setting:shortcuts");
+
+      for (const [queryText, expectedValue] of [
+        ["Issue labels", "setting:taxonomy#issue"],
+        ["Skill labels", "setting:taxonomy#skill"],
+        ["properties", "setting:taxonomy#properties"],
+        ["External clients", "setting:access#mcp"],
+        ["Logs", "setting:access#logs"],
+      ] as const) {
+        await user.clear(zhInput);
+        await user.type(zhInput, queryText);
+        expect(selectedValue(), `query="${queryText}"`).toBe(expectedValue);
+      }
     });
   });
 });

@@ -3,7 +3,8 @@
 import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { UI_MOTION_DURATION } from "@multica/ui/lib/motion";
 import { revealElement } from "./use-run-comment-motion";
-import { CheckCircle2, ChevronRight, ChevronUp, CornerUpLeft, ListChevronsDownUp, Copy, Link2, Loader2, MessageSquare, MessageSquarePlus, MoreHorizontal, Pencil, Pin, PinOff, Plus, RotateCcw, SmilePlus, Trash2 } from "@multica/ui/icons";
+import { CheckCircle2, ChevronRight, ChevronUp, CornerUpLeft, ListChevronsDownUp, Copy, Link2, Loader2, MessageSquare, MessageSquarePlus, MoreHorizontal, Pencil, Pin, Plus, RotateCcw, SmilePlus, Trash2 } from "@multica/ui/icons";
+import { PinToggleIcon } from "@multica/ui/components/common/toggle-icons";
 import { toast } from "sonner";
 import { Card } from "@multica/ui/components/ui/card";
 import { Button, buttonVariants } from "@multica/ui/components/ui/button";
@@ -78,7 +79,7 @@ import { isImeComposing } from "@multica/core/utils";
 import { useT } from "../../i18n";
 import { commentWriteErrorMessage } from "../comment-write-error";
 import { CommentsFoldBar } from "./resolved-thread-bar";
-import { HandoffCollapseBar, HandoffFoldBar, HandoffMotionRegion } from "./handoff-fold-bar";
+import { HandoffFoldGroup } from "./handoff-fold-bar";
 import { deriveThreadResolution } from "./thread-utils";
 import { RevisionConflictCompare } from "./revision-conflict-compare";
 import { CommentRunLogButton, InlineCommentRun, PlacedInlineCommentRun, useInlineCommentRunState, type InlineCommentRunState } from "./inline-comment-run";
@@ -752,9 +753,12 @@ function useCommentMenuGroups({
   if (resolve) act.push({ key: "resolve", ...resolve });
   if (onPinToggle) {
     const pinned = !!entry.pinned_at;
-    act.push(pinned
-      ? { key: "pin", icon: <PinOff className="h-3.5 w-3.5" />, label: t(($) => $.comment.pin.unpin_action), onSelect: () => onPinToggle(entry.id, false) }
-      : { key: "pin", icon: <Pin className="h-3.5 w-3.5" />, label: t(($) => $.comment.pin.pin_action), onSelect: () => onPinToggle(entry.id, true) });
+    act.push({
+      key: "pin",
+      icon: <PinToggleIcon pinned={pinned} className="size-3.5" />,
+      label: pinned ? t(($) => $.comment.pin.unpin_action) : t(($) => $.comment.pin.pin_action),
+      onSelect: () => onPinToggle(entry.id, !pinned),
+    });
   }
   if (onCreateSubIssue && entry.comment_type === "comment") {
     act.push({
@@ -1724,9 +1728,9 @@ function CommentCardImpl({
       )
     : threadRows.map((row) => ({ kind: "row" as const, row }));
 
-  // Per-group height snapshot for user-triggered expand/collapse motion.
-  const handoffMotionRef = useRef<Map<string, { fromHeight: number; mode: "expand" | "collapse" }>>(new Map());
-  const handoffGroupElRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  // Maximum newly-revealed rows mounted eagerly on user expand so virtualized
+  // threads measure real heights on frame 0 instead of flashing 320px blanks.
+  const EAGER_REVEAL_ROWS = 8;
 
   // Long threads mount replies on demand: many rows, or few rows carrying a
   // lot of Markdown (MUL-9409). Short threads render inline, but through the
@@ -1735,7 +1739,11 @@ function CommentCardImpl({
   const virtualizeRows = !!replyScrollParent && shouldVirtualizeThreadRows(
     threadRows.map((row) => ("run" in row ? row.reply?.content : row.content)?.length ?? 0),
   );
-  const renderSingleRow = (row: TimelineEntry | ThreadRunSlot, isCardBottom = false) => {
+  const renderSingleRow = (
+    row: TimelineEntry | ThreadRunSlot,
+    isCardBottom = false,
+    forceInitialVisible = false,
+  ) => {
     if (!replyScrollParent) return renderThreadRow(row, false, isCardBottom);
     if (!("run" in row) && isDeletedComment(row)) return null;
     const anchorId = "run" in row
@@ -1755,74 +1763,50 @@ function CommentCardImpl({
     // arrives, and an optimistic reply keeps its client key when confirmed, so
     // the row stays mounted without flashing a 320px placeholder.
     return <VirtualThreadRow key={rowKey} id={`comment-${anchorId}`} virtualize={virtualizeRows}
-      engaged={rowEngaged} initialVisible={isLocalReply} taskId={"run" in row ? row.run.task.id : undefined} scrollParent={replyScrollParent}>
+      engaged={rowEngaged} initialVisible={isLocalReply || forceInitialVisible} taskId={"run" in row ? row.run.task.id : undefined} scrollParent={replyScrollParent}>
       {() => renderThreadRow(row, virtualizeRows, isCardBottom)}
     </VirtualThreadRow>;
   };
   const lastVisibleFoldedRow = replyFolded
     ? [...threadRows].reverse().find((row) => "run" in row || !isDeletedComment(row))
     : undefined;
+  // Single-comment cards (no visible replies/run slots, or collapsed) light up
+  // the entire card's rounded 1px outer border when their root comment is the
+  // jump target, rather than slicing a blue horizontal line above an empty
+  // reply bar. Multi-reply threads (and cards with a top collapse bar) highlight
+  // only the targeted root block so unrelated replies stay neutral.
+  const hasVisibleThreadRows =
+    open &&
+    !isOptimisticEntry &&
+    (threadRows.some((row) => "run" in row || !isDeletedComment(row)) ||
+      (replyFolded && foldedReplies.length > 0));
+  const highlightWholeCard = isHighlighted && !onCollapseResolved && !hasVisibleThreadRows;
+  const eagerExpandedReplies = userExpandedRepliesRef.current && !replyFolded;
   const renderRows = () =>
-    handoffDisplayUnits.map((unit) => {
-      if (unit.kind === "row") return renderSingleRow(unit.row, unit.row === lastVisibleFoldedRow);
-      const motionKey = unit.commentIds[0]!;
-      const pendingMotion = handoffMotionRef.current.get(motionKey);
-      if (unit.kind === "handoff-folded") {
-        const collapseFromHeight = pendingMotion?.mode === "collapse" ? pendingMotion.fromHeight : null;
-        return (
-          <HandoffMotionRegion
-            key={unit.id}
-            mode="collapse"
-            fromHeight={collapseFromHeight}
-            onSettled={() => {
-              if (handoffMotionRef.current.get(motionKey)?.mode === "collapse") {
-                handoffMotionRef.current.delete(motionKey);
-              }
-            }}
-          >
-            <HandoffFoldBar
-              summary={unit.summary}
-              onExpand={(barHeight) => {
-                if (typeof barHeight === "number" && barHeight > 0) {
-                  handoffMotionRef.current.set(motionKey, { fromHeight: barHeight, mode: "expand" });
-                }
-                onHandoffExpandChange?.(unit.commentIds, true);
-              }}
-            />
-          </HandoffMotionRegion>
+    handoffDisplayUnits.map((unit, unitIndex) => {
+      if (unit.kind === "row") {
+        return renderSingleRow(
+          unit.row,
+          unit.row === lastVisibleFoldedRow,
+          eagerExpandedReplies && unitIndex < EAGER_REVEAL_ROWS,
         );
       }
-      const expandFromHeight = pendingMotion?.mode === "expand" ? pendingMotion.fromHeight : null;
+      const groupKey = unit.commentIds[0]!;
       return (
-        <HandoffMotionRegion
-          key={unit.id}
-          mode="expand"
-          fromHeight={expandFromHeight}
-          onSettled={() => {
-            if (handoffMotionRef.current.get(motionKey)?.mode === "expand") {
-              handoffMotionRef.current.delete(motionKey);
-            }
-          }}
+        <HandoffFoldGroup
+          key={`handoff-group:${groupKey}`}
+          expanded={unit.kind === "handoff-expanded"}
+          summary={unit.summary}
+          scrollParent={replyScrollParent}
+          onExpand={() => onHandoffExpandChange?.(unit.commentIds, true)}
+          onCollapse={() => onHandoffExpandChange?.(unit.commentIds, false)}
         >
-          <div
-            ref={(el) => {
-              if (el) handoffGroupElRefs.current.set(motionKey, el);
-              else handoffGroupElRefs.current.delete(motionKey);
-            }}
-          >
-            <HandoffCollapseBar
-              summary={unit.summary}
-              onCollapse={() => {
-                const currentHeight = handoffGroupElRefs.current.get(motionKey)?.getBoundingClientRect().height;
-                if (typeof currentHeight === "number" && currentHeight > 0) {
-                  handoffMotionRef.current.set(motionKey, { fromHeight: currentHeight, mode: "collapse" });
-                }
-                onHandoffExpandChange?.(unit.commentIds, false);
-              }}
-            />
-            {unit.rows.map((row) => renderSingleRow(row))}
-          </div>
-        </HandoffMotionRegion>
+          {({ forceVisible }) =>
+            unit.rows.map((row, rowIndex) =>
+              renderSingleRow(row, false, forceVisible && rowIndex < EAGER_REVEAL_ROWS),
+            )
+          }
+        </HandoffFoldGroup>
       );
     });
 
@@ -1847,11 +1831,13 @@ function CommentCardImpl({
       data-mc="comment"
       data-author-type={entry.actor_type}
       data-optimistic-status={entry.optimistic_status}
+      data-comment-highlighted={highlightWholeCard ? "true" : undefined}
       ref={cardRef}
       {...annotation.captureProps}
       className={cn(
         "!py-0 !gap-0 overflow-clip",
         commentHighlightCardClass,
+        commentHighlightStandaloneClass,
         // Leave the sticky author row (h-7), pb-1 and its h-1 fade clear
         // when collapsing a preview scrolls its toolbar back into view.
         "[&_[data-dynamic-block-header]]:scroll-mt-[calc(var(--comment-card-padding-y,0.75rem)+2.25rem)]",
@@ -1881,7 +1867,7 @@ function CommentCardImpl({
         <div
           ref={rootScopeRef}
           data-comment-block
-          data-comment-highlighted={isHighlighted ? "true" : undefined}
+          data-comment-highlighted={isHighlighted && !highlightWholeCard ? "true" : undefined}
           className={commentHighlightBlockClass({
             topEdge: !onCollapseResolved,
             bottomEdge: !open || (isOptimisticEntry && !isPendingEntry),
