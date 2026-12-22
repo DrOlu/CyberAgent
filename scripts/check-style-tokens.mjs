@@ -150,6 +150,12 @@ const RUNTIME_PROVIDED = new Set([
   "--radius",
   "--shiki-light",
   "--shiki-dark",
+  // Appearance theme variables (packages/core/appearance/theme-variables.ts):
+  // set per active theme at runtime; base.css reads them with the same
+  // fallbacks the theme system documents as their defaults.
+  "--nav-item-active-background",
+  "--rail-item-active-background",
+  "--menu-item-hover-background",
 ]);
 for (const f of allCssFiles) {
   for (const ref of refsOf(read(f))) {
