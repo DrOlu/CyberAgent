@@ -102,7 +102,7 @@ export const zhPricingCopy: PricingDict = {
     cta: "联系销售",
   },
   selfHost: {
-    title: "想自己部署 Multica？",
+    title: "想自己部署 CyberAgent？",
     body: "社区版在你的组织内部使用是免费的。Enterprise 额外提供单点登录、审计日志、自定义品牌和私有化部署支持。",
     contactSales: "联系销售",
     licensing: "许可协议",
@@ -215,7 +215,7 @@ export const zhPricingCopy: PricingDict = {
         answer: "在{date}前订阅 Pro、Business 或 Scale 年付，首年 7 折。续费按正常的年付价格。",
       },
       {
-        question: "可以自己部署 Multica 吗？",
+        question: "可以自己部署 CyberAgent 吗？",
         answer:
           "可以。社区版在你的组织内部使用是免费的。Enterprise 额外提供单点登录、审计日志、自定义品牌，以及私有化部署的支持。",
       },

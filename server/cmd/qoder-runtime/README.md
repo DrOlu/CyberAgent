@@ -123,7 +123,7 @@ GitHub integration links the pull request back to the issue.
   context, or with the current chat message. Do not send additional messages
   directly to a bridge-owned session while its run is active.
 - Deleting an issue or chat archives its Qoder sessions only with a managed
-  connection. The Multica server holds no credentials for this standalone
+  connection. The CyberAgent server holds no credentials for this standalone
   bridge, so archive its sessions in Qoder yourself.
 - Issue and chat attachments: PNG, JPEG, WebP and GIF images (at most 8000 px
   per side, about 4.5 MB in total per run so Qoder's echo of the message stays

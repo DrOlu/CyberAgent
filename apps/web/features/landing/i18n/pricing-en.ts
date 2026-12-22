@@ -102,7 +102,7 @@ export const enPricingCopy: PricingDict = {
     cta: "Contact sales",
   },
   selfHost: {
-    title: "Self-hosting Multica?",
+    title: "Self-hosting CyberAgent?",
     body: "The Community edition is free for internal use in your organization. Enterprise adds SSO, audit log, custom branding, and support for your own deployment.",
     contactSales: "Contact sales",
     licensing: "Licensing",
@@ -222,7 +222,7 @@ export const enPricingCopy: PricingDict = {
           "Subscribe to Pro, Business, or Scale with annual billing by {date} and your first year is 30% off. Renewals are at the regular annual price.",
       },
       {
-        question: "Can I self-host Multica?",
+        question: "Can I self-host CyberAgent?",
         answer:
           "Yes. The Community edition is free for internal use in your organization. Enterprise adds SSO, audit log, custom branding, and support for self-hosted deployments.",
       },
