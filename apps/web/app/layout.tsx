@@ -137,8 +137,8 @@ export default async function RootLayout({
             wsUrl={wsUrl}
           >
             {children}
+            <Toaster />
           </WebProviders>
-          <Toaster />
         </ThemeProvider>
       </body>
     </html>

@@ -18,7 +18,8 @@ import { DesktopAuthRecoveryPage } from "./pages/auth-recovery";
 import { DesktopShell } from "./components/desktop-layout";
 import { DesktopAccountSwitchDialog } from "./components/account-switch-dialog";
 import { NativeContextMenu } from "./components/native-context-menu";
-import { IssueWindow } from "./components/issue-window";
+import { isEntityWindowContext } from "../../shared/entity-window";
+import { EntityWindow } from "./components/entity-window";
 import { DesktopDevToolbar } from "./components/desktop-dev-toolbar";
 import {
   DESKTOP_EMERGENCY_COPY,
@@ -82,7 +83,7 @@ const HTML_LANG: Record<SupportedLocale, string> = {
 function useCmdWCloseTab() {
   useEffect(() => {
     return window.desktopAPI.onCloseActiveTab(() => {
-      if (window.desktopAPI.windowContext?.kind === "issue") {
+      if (isEntityWindowContext(window.desktopAPI.windowContext)) {
         window.desktopAPI.closeWindow();
         return;
       }
@@ -105,13 +106,13 @@ function useCmdWCloseTab() {
   }, []);
 }
 
-function IssueWindowContent() {
+function EntityWindowContent() {
   const user = useAuthStore((state) => state.user);
   const isLoading = useAuthStore((state) => state.isLoading);
   const authStatus = useAuthStore((state) => state.status);
   const context = window.desktopAPI.windowContext ?? { kind: "main" as const };
 
-  if (context.kind !== "issue") return null;
+  if (!isEntityWindowContext(context)) return null;
   if (authStatus === "recovering") return <DesktopAuthRecoveryPage />;
   if (isLoading) {
     return (
@@ -121,7 +122,7 @@ function IssueWindowContent() {
     );
   }
 
-  return user ? <IssueWindow context={context} /> : <DesktopLoginPage />;
+  return user ? <EntityWindow context={context} /> : <DesktopLoginPage />;
 }
 
 function waitForAuthSettled(): Promise<void> {
@@ -628,8 +629,8 @@ export default function App() {
                 apiUrl={runtimeConfigResult.config.apiUrl}
               />
             )}
-            {windowContext.kind === "issue" ? (
-              <IssueWindowContent />
+            {isEntityWindowContext(windowContext) ? (
+              <EntityWindowContent />
             ) : (
               <AppContent />
             )}
