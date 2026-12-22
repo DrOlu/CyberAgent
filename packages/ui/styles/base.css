@@ -437,6 +437,16 @@ html[data-sidebar-resizing="true"] * {
      * Defined for the sync guardrail (scripts/check-style-tokens.mjs)
      * so upstream's additions are never silently dropped again. */
     --sb-gutter: 0px;
+    /* Upstream's .mc-toaster block (base.css) defines the toast stack's
+     * placement tokens: --mc-toast-width (356px), --mc-toast-offset-x (24px)
+     * and --mc-toast-offset-y (32px). The toaster itself is not ported —
+     * this snapshot keeps Sonner ([data-sonner-toast]) for toasts — but the
+     * tokens must be defined here for the sync guardrail
+     * (scripts/check-style-tokens.mjs) to pass, at upstream's values so any
+     * future reference resolves. */
+    --mc-toast-width: 356px;
+    --mc-toast-offset-x: 24px;
+    --mc-toast-offset-y: 32px;
     /* Upstream's ring-hairline utility (base.css) defines --tw-ring-shadow for
      * its 1-physical-pixel hairline ring. The utility itself is not ported:
      * its box-shadow composition references Tailwind internals (--tw-inset-shadow,
