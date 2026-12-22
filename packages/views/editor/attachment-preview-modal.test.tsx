@@ -517,6 +517,18 @@ describe("AttachmentPreviewModal — dispatch", () => {
       );
     }
     render(<DialogWithPreview />);
+    // Base UI's dialog moves initial focus to the first tabbable element (the
+    // Preview button) on a deferred requestAnimationFrame. When CI load delays
+    // that frame past the click below, the stale callback fires after the
+    // viewer has already taken focus and clobbers it back to the button, so
+    // the toHaveFocus precondition below times out (three red sync runs on
+    // the monolithic runner, code green locally). Flush a few frames first so
+    // the deferred focus has landed before the viewer opens.
+    await act(async () => {
+      for (let frame = 0; frame < 3; frame += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+    });
     fireEvent.click(await screen.findByRole("button", { name: "Preview" }));
 
     const viewer = await screen.findByRole("dialog", { name: att.filename });
