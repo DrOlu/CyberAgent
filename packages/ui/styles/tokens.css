@@ -165,7 +165,7 @@
        the curve starts soft instead of jumping. */
     --nav-panel-duration: 220ms;
     --nav-panel-easing: ease;
-    /* Multica 1.0 single-sidebar collapse & canvas glide: expressive
+    /* CyberAgent 1.0 single-sidebar collapse & canvas glide: expressive
        deceleration curve so the sidebar dissolves calmly while the inset
        canvas glides across the freed space. */
     --v1-sidebar-duration: 360ms;
