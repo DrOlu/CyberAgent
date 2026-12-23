@@ -74,7 +74,7 @@ Em **Membros passam diretamente**, a tarefa volta para o líder quando:
 - a execução de um membro falha;
 - a resposta de um membro não indica um próximo responsável.
 
-Esses limites são fixos. Cada passagem aparece na linha do tempo da tarefa, com o número da rodada e, quando a tarefa volta para o líder, o motivo. Os limites e esses registros na linha do tempo valem apenas para tarefas atribuídas ao squad.
+Esses limites são fixos. Cada passagem aparece na linha do tempo da tarefa, com o número da rodada e, quando a tarefa volta para o líder, o motivo.
 
 ## Regras de novo disparo do líder
 
@@ -94,7 +94,7 @@ Após o primeiro despacho, o líder é acordado automaticamente pela **maioria d
 A deduplicação se aplica acima dessas regras: se o líder já tiver uma execução em estado `queued` ou `dispatched` nessa tarefa, um novo gatilho não enfileira uma duplicata.
 
 <Callout type="info">
-O comentário com `@member` ou `@all` de um membro humano apenas notifica pessoas. O resultado de um agente executor com as mesmas menções ainda retorna ao líder do squad atribuído, ou ao líder do squad convidado em sua conversa de delegação. Com **Membros passam diretamente**, nos dois casos, o resultado de um membro do squad que menciona uma pessoa aguarda a resposta dela e não acorda o líder. Uma menção explícita com `@agent` ou `@squad` roteia apenas para os destinos citados, independentemente de quem escreveu o comentário.
+O comentário com `@member` ou `@all` de um membro humano apenas notifica pessoas. O resultado de um agente executor com as mesmas menções ainda retorna ao líder do squad atribuído, ou ao líder do squad convidado em sua conversa de delegação. Uma menção explícita com `@agent` ou `@squad` roteia apenas para os destinos citados, independentemente de quem escreveu o comentário.
 </Callout>
 
 ## Atribuir vs. mencionar um squad com `@`
