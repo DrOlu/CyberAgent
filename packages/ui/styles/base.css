@@ -499,7 +499,7 @@ html[data-sidebar-resizing="true"] * {
 /* Native progressive continuous corners (Apple-like superellipse curvature) on
  * ALL rectangular rounded product surfaces (web + desktop), including CSS-only
  * editor/media containers that read `var(--surface-corner-shape)`. Supported
- * natively in Chromium 139+ (including Multica Desktop's Electron 44 / Chromium
+ * natively in Chromium 139+ (including CyberAgent Desktop's Electron 44 / Chromium
  * 152) and silently ignored by browsers without CSS Borders 4 `corner-shape`,
  * which fall back cleanly to standard circular `border-radius` with zero visual
  * distortion. True circles and full pills (`rounded-full`, `rounded-avatar`,
