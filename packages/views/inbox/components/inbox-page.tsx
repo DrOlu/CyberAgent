@@ -124,7 +124,11 @@ import {
   orderV1WorkingInboxItems,
   partitionV1InboxItems,
 } from "./v1-inbox-sections";
-import { V1InboxSplitList } from "./v1-inbox-split-list";
+import { useV1ActionRequiredIssueIds } from "./use-v1-action-required-issue-ids";
+import {
+  V1InboxSplitList,
+  useV1WorkspaceOthersDisclosure,
+} from "./v1-inbox-split-list";
 import { InboxArchivedBar } from "./inbox-bar";
 import { SnoozedInboxList } from "./snoozed-inbox-list";
 import { useArchivedInboxRows, useInboxTabPrefetch, useSnoozedInboxRows } from "./use-inbox-tab-rows";
@@ -393,13 +397,26 @@ export function InboxPage() {
   ]);
   const visibleItems =
     isArchivedView && pinnedKey ? selectionItems : isArchivedView || opensAnyLiveRow ? filteredItems : pageList.rows;
+  const v1ActionRequiredIssueIds = useV1ActionRequiredIssueIds(
+    wsId,
+    activeRows,
+    v1Enabled,
+  );
   const v1LiveSplit = useMemo(
     () =>
       v1Enabled && tab === "inbox"
-        ? partitionV1InboxItems(visibleItems, activeIssueIds)
+        ? partitionV1InboxItems(visibleItems, activeIssueIds, v1ActionRequiredIssueIds)
         : null,
-    [v1Enabled, tab, visibleItems, activeIssueIds],
+    [v1Enabled, tab, visibleItems, activeIssueIds, v1ActionRequiredIssueIds],
   );
+  const v1NeedsMeIssueIds = useMemo(() => {
+    if (!v1LiveSplit) return undefined;
+    const ids = new Set<string>();
+    for (const item of v1LiveSplit.needsMe) {
+      if (item.issue_id) ids.add(item.issue_id);
+    }
+    return ids;
+  }, [v1LiveSplit]);
   const includeSubscribedWorking =
     !hasActiveFilters ||
     (inboxFilterCount(effectiveFilters) === 1 && effectiveFilters.agent === "running");
@@ -411,6 +428,7 @@ export function InboxPage() {
             activityByIssueId,
             subscribedIssueIds,
             snoozedIssueIds,
+            excludedIssueIds: v1NeedsMeIssueIds,
             includeSubscribedActive: !isGuest && includeSubscribedWorking,
             scope: v1WorkingScope,
           })
@@ -420,6 +438,7 @@ export function InboxPage() {
       activityByIssueId,
       subscribedIssueIds,
       snoozedIssueIds,
+      v1NeedsMeIssueIds,
       isGuest,
       includeSubscribedWorking,
       v1WorkingScope,
@@ -591,9 +610,9 @@ export function InboxPage() {
   const v1NeedsMeUnread = useMemo(
     () =>
       v1Enabled && inboxQuery.data !== undefined
-        ? countV1NeedsMeUnread(items, activeIssueIds)
+        ? countV1NeedsMeUnread(items, activeIssueIds, v1ActionRequiredIssueIds)
         : unreadCount,
-    [v1Enabled, inboxQuery.data, items, activeIssueIds, unreadCount],
+    [v1Enabled, inboxQuery.data, items, activeIssueIds, v1ActionRequiredIssueIds, unreadCount],
   );
 
   const markReadMutation = useMarkInboxRead();
@@ -812,8 +831,8 @@ export function InboxPage() {
   ): InboxItem | null => {
     if (!v1LiveSplit) return nextInboxRow(list, key, leaving);
     return effectiveFilters.agent === "running"
-      ? nextV1WorkingInboxRow(list, key, activityByIssueId, leaving)
-      : nextV1InboxRow(list, key, activeIssueIds, leaving);
+      ? nextV1WorkingInboxRow(list, key, activityByIssueId, leaving, v1ActionRequiredIssueIds)
+      : nextV1InboxRow(list, key, activeIssueIds, leaving, v1ActionRequiredIssueIds);
   };
   const advanceSelectionPast = (id: string, list: InboxItem[], cleared?: LastInboxCleared) => {
     const target = list.find((i) => i.id === id);
@@ -958,6 +977,21 @@ export function InboxPage() {
       : null,
   );
 
+  const v1WorkspaceEntryKeys = useMemo(
+    () =>
+      v1WorkingEntries
+        .filter((entry) => entry.kind === "issue" && entry.scope === "workspace")
+        .map((entry) => entry.key),
+    [v1WorkingEntries],
+  );
+  const v1WorkspaceOthers = useV1WorkspaceOthersDisclosure({
+    persistedCollapsed: v1Prefs.inboxWorkingOthersCollapsed,
+    selectedKey,
+    workspaceEntryKeys: v1WorkspaceEntryKeys,
+    isHydrating: v1WorkingLoading,
+    onCollapsedChange: v1SidebarActions.setInboxWorkingOthersCollapsed,
+  });
+
   // J / K step through the current tab's rows without archiving or touching
   // the mouse. Uses the same row order the sidebar/list displays.
   const navigationTargets = useMemo((): readonly { key: string; issueId: string | null }[] => {
@@ -965,9 +999,14 @@ export function InboxPage() {
       return snoozed.rows.map((entry) => ({ key: entry.issue_id, issueId: entry.issue_id }));
     }
     if (v1LiveSplit) {
+      const visibleWorkingEntries = v1WorkspaceOthers.open
+        ? v1WorkingEntries
+        : v1WorkingEntries.filter(
+            (entry) => !(entry.kind === "issue" && entry.scope === "workspace"),
+          );
       return [
         ...v1LiveSplit.needsMe.map((item) => ({ key: inboxRowKey(item), issueId: item.issue_id })),
-        ...v1WorkingEntries.map((entry) => ({ key: entry.key, issueId: entry.issueId })),
+        ...visibleWorkingEntries.map((entry) => ({ key: entry.key, issueId: entry.issueId })),
       ];
     }
     const source = isArchivedView ? (usesPageList ? visibleItems : archivedItems) : listedItems;
@@ -977,6 +1016,7 @@ export function InboxPage() {
     snoozed.rows,
     v1LiveSplit,
     v1WorkingEntries,
+    v1WorkspaceOthers.open,
     isArchivedView,
     usesPageList,
     visibleItems,
@@ -1253,6 +1293,8 @@ export function InboxPage() {
           isHydrating={v1WorkingLoading}
           isGuest={isGuest}
           motionScopeKey={v1MotionScopeKey}
+          workspaceOthersOpen={v1WorkspaceOthers.open}
+          onWorkspaceOthersOpenChange={v1WorkspaceOthers.onOpenChange}
           emptyLabel={
             hasActiveFilters && visibleItems.length === 0
               ? t(($) => $.filters.empty)
