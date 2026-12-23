@@ -321,6 +321,8 @@ function renderWorkbenchChat(qc: QueryClient, project: Project = PROJECT_BASE, v
 describe("ProjectWorkbenchChat Round 3 regressions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // clearAllMocks leaves captured props alone; drop the previous test's.
+    mocks.messageListProps.last = null;
     const chatStore = createChatStore({
       storage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
     });
@@ -524,14 +526,11 @@ describe("ProjectWorkbenchChat Round 3 regressions", () => {
       mocks.editorProps.last?.onSubmit?.();
     });
     expect(mocks.sendChatMessage).not.toHaveBeenCalled();
-    // The queue prop lands on the render after the banner text appears; wait
-    // for it instead of asserting immediately (flaked in CI: 1-in-10 runs
-    // read the pre-update queue prop).
-    await waitFor(() =>
-      expect(
-        (mocks.messageListProps.last?.queue as Record<string, unknown> | undefined)?.sendNowDisabled,
-      ).toBe(true),
-    );
+    // The banner shows before the messages load, and the list only after.
+    expect(await screen.findByTestId("mock-chat-messages")).toBeInTheDocument();
+    expect(
+      (mocks.messageListProps.last?.queue as Record<string, unknown> | undefined)?.sendNowDisabled,
+    ).toBe(true);
   });
 
   it("MUL-11728: wires selection annotations, image lightbox reply, and system-turn queue filtering in Space", async () => {
