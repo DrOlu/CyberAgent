@@ -302,7 +302,7 @@ describe("LoginPage", () => {
 
       await waitFor(() => {
         expect(hrefSetter).toHaveBeenCalledWith(
-          "multica://auth/callback?token=handoff-jwt&nonce=nonce-1",
+          "cyberagent://auth/callback?token=handoff-jwt&nonce=nonce-1",
         );
       });
       expect(mockPush).not.toHaveBeenCalled();
@@ -379,7 +379,7 @@ describe("LoginPage", () => {
       await userEvent.setup().click(screen.getByRole("button", { name: "Continue with this account" }));
 
       await waitFor(() => {
-        expect(hrefSetter).toHaveBeenCalledWith("multica://auth/callback?token=handoff-jwt&nonce=nonce-pk");
+        expect(hrefSetter).toHaveBeenCalledWith("cyberagent://auth/callback?token=handoff-jwt&nonce=nonce-pk");
       });
       expect(mockIssueCliToken).toHaveBeenCalledTimes(1);
     });
@@ -397,7 +397,7 @@ describe("LoginPage", () => {
       await signInAs({ id: "u-a", email: "a@multica.ai" });
 
       await waitFor(() => {
-        expect(hrefSetter).toHaveBeenCalledWith("multica://auth/callback?token=handoff-jwt&nonce=nonce-pk");
+        expect(hrefSetter).toHaveBeenCalledWith("cyberagent://auth/callback?token=handoff-jwt&nonce=nonce-pk");
       });
       // Asked for once, after the new sign-in: never for the session found
       // on arrival.
@@ -423,7 +423,7 @@ describe("LoginPage", () => {
       rerender(<LoginPage />);
 
       await waitFor(() => {
-        expect(hrefSetter).toHaveBeenCalledWith("multica://auth/callback?token=handoff-jwt&nonce=nonce-pk");
+        expect(hrefSetter).toHaveBeenCalledWith("cyberagent://auth/callback?token=handoff-jwt&nonce=nonce-pk");
       });
       expect(mockIssueCliToken).toHaveBeenCalledTimes(1);
     });
@@ -459,7 +459,7 @@ describe("LoginPage", () => {
       rerender(<LoginPage />);
 
       await waitFor(() => {
-        expect(hrefSetter).toHaveBeenCalledWith("multica://auth/callback?token=handoff-jwt&nonce=nonce-pk");
+        expect(hrefSetter).toHaveBeenCalledWith("cyberagent://auth/callback?token=handoff-jwt&nonce=nonce-pk");
       });
       expect(screen.queryByRole("button", { name: "Use a different account" })).not.toBeInTheDocument();
     });

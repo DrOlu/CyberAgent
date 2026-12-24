@@ -899,7 +899,7 @@ describe("CallbackPage", () => {
 
         await waitFor(() => {
           expect(hrefSetter).toHaveBeenCalledWith(
-            "multica://auth/callback?token=two-factor-desktop-jwt&nonce=desktop-nonce-999",
+            "cyberagent://auth/callback?token=two-factor-desktop-jwt&nonce=desktop-nonce-999",
           );
         });
         expect(mockVerifyTwoFactorLogin).toHaveBeenCalledWith({
@@ -974,10 +974,10 @@ describe("CallbackPage", () => {
 
         await waitFor(() => {
           expect(hrefSetter).toHaveBeenCalledWith(
-            "multica://auth/callback?token=two-factor-desktop-jwt&nonce=desktop-nonce-999",
+            "cyberagent://auth/callback?token=two-factor-desktop-jwt&nonce=desktop-nonce-999",
           );
         });
-        expect(await screen.findByRole("button", { name: "Open Multica Desktop" })).toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: "Open CyberAgent Desktop" })).toBeInTheDocument();
         expect(mockCompleteTwoFactor).not.toHaveBeenCalled();
       });
     });
