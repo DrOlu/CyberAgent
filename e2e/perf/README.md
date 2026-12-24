@@ -290,7 +290,7 @@ settings above pass through. It writes `base.json`, `head.json` and
 it to the PR. The **UI performance report** workflow does not offer these
 scenarios, because a GitHub runner has no local API to run them against.
 
-### Inbox in the Multica 1.0 layout
+### Inbox in the CyberAgent 1.0 layout
 
 The Inbox scenarios (`core-inbox`, `desktop-inbox`, `desktop-memory` and
 `inbox-heap`) run in the classic layout unless `PERF_LAYOUT=v1` is set. The
@@ -323,7 +323,7 @@ unmounts the outgoing page and mounts the incoming one from the Query cache.
   through the tab strip twice.
 - **inbox**: the core-path Inbox scenario inside Desktop: click twenty Inbox
   rows, then go back and forth between the first five. `@v1` after a build's
-  path in `PERF_DESKTOP_TARGETS` measures it in the Multica 1.0 layout, so one
+  path in `PERF_DESKTOP_TARGETS` measures it in the CyberAgent 1.0 layout, so one
   run can alternate both: `classic=<dir>,v1=<dir>@v1`.
 
 Each step reports the time from the click until the content is in view, the
