@@ -62,9 +62,13 @@ const originalScrollIntoView = Element.prototype.scrollIntoView;
 // beside this one, and the first search has queued behind the shell's startup
 // requests for over five seconds. Under the heaviest CI contention the search
 // rows have taken longer than 15s to surface, so the budgets below are sized
-// for the worst observed CI load, not the ~4s a local run needs.
-const NETWORK_WAIT = { timeout: 30_000 };
-const TEST_TIMEOUT = 150_000;
+// for the worst observed CI load, not the ~4s a local run needs. The
+// 2026-12-24 CI run measured worse: adjacent fixture endpoints served in up
+// to 22s and one issued search never completed inside 30s (its client log
+// shows the request sent but no response before findByRole expired), so the
+// per-request budget is 60s.
+const NETWORK_WAIT = { timeout: 60_000 };
+const TEST_TIMEOUT = 300_000;
 
 function payloadFor(path: string, workspace: string): unknown {
   if (path === "/api/config") {
