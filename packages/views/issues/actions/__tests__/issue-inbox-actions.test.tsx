@@ -12,6 +12,7 @@ import { COMPOSIO_MCP_APPS_FLAG } from "@multica/core/feature-flags";
 import { type InboxBarAction, noteInboxAutoArchive, noteInboxBarAction } from "@multica/core/inbox/auto-archive";
 import { useInboxFilterStore } from "@multica/core/inbox/filter-store";
 import { inboxListOptions, snoozedInboxOptions } from "@multica/core/inbox/queries";
+import { INBOX_REFRESH_DEBOUNCE_MS } from "@multica/core/inbox/ws-updaters";
 import { useInboxSelectionStore } from "@multica/core/inbox/selection-store";
 import { childIssuesOptions, issueDetailOptions, issueSubscribersOptions, issueTimelineOptions } from "@multica/core/issues/queries";
 import { agentListOptions } from "@multica/core/workspace/queries";
@@ -194,6 +195,22 @@ function setup({
   return Object.assign(nav, { arrive, leave, qc });
 }
 
+/**
+ * A confirmed inbox write arms a wall-clock 100 ms debounced refresh of the
+ * inbox lists (`scheduleInboxRefresh`, MUL-12320). A test that rewrites the
+ * list cache by hand must let that window elapse first, or the debounced
+ * refetch lands after the rewrite and writes the setup rows back over it —
+ * invisible on a fast machine, where the assertion wins the race, and the
+ * open-bar-instead-of-"Archived" flip seen on loaded CI runners
+ * (CI run 51839626640).
+ */
+async function settleInboxWriteRefresh(qc: QueryClient) {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, INBOX_REFRESH_DEBOUNCE_MS * 2));
+  });
+  await waitFor(() => expect(qc.isFetching()).toBe(0));
+}
+
 /** An archive request the test settles by hand, after the header is gone. */
 function pendingArchive() {
   let settle!: { resolve: (item: InboxItem) => void; reject: (err: Error) => void };
@@ -234,6 +251,7 @@ describe("IssueInboxBar", () => {
     expect(useInboxSelectionStore.getState().lastClearedByWorkspace.ws).toBeUndefined();
 
     // Still reading the issue (now still in Inbox), a later side-effect archive keeps it.
+    await settleInboxWriteRefresh(nav.qc);
     act(() => nav.qc.setQueryData(inboxListOptions("ws").queryKey, []));
     expect(await screen.findByText("Archived")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Undo archive" })).toBeInTheDocument();
@@ -244,6 +262,7 @@ describe("IssueInboxBar", () => {
     fireEvent.keyDown(document, { key: "h", code: "KeyH" });
     fireEvent.click(await screen.findByRole("menuitem", { name: /^An hour from now/ }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledOnce());
+    await settleInboxWriteRefresh(nav.qc);
     act(() => nav.qc.setQueryData(inboxListOptions("ws").queryKey, []));
 
     const options = vi.mocked(toast.success).mock.calls[0]![1] as unknown as { action: { onClick: () => void } };
@@ -253,6 +272,7 @@ describe("IssueInboxBar", () => {
     act(() => nav.qc.setQueryData(inboxListOptions("ws").queryKey, [ROWS[0]!]));
     expect(await screen.findByRole("button", { name: "Archive" })).toBeInTheDocument();
 
+    await settleInboxWriteRefresh(nav.qc);
     act(() => nav.qc.setQueryData(inboxListOptions("ws").queryKey, []));
     expect(await screen.findByText("Archived")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Undo archive" })).toBeInTheDocument();
@@ -811,6 +831,7 @@ describe("IssueInboxBar once an action is undone", () => {
     await waitFor(() => expect(nav.push).toHaveBeenLastCalledWith("/acme/inbox?issue=issue-1"));
     await screen.findByRole("button", { name: "Archive" });
     // The user continues reading the same issue; a later status change archives it.
+    await settleInboxWriteRefresh(nav.qc);
     act(() => nav.qc.setQueryData(inboxListOptions("ws").queryKey, []));
     expect(await screen.findByText("Archived")).toBeInTheDocument();
   });
