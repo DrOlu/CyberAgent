@@ -17,6 +17,7 @@ import {
   useInboxUnreadCount,
 } from "./queries";
 import {
+  INBOX_REFRESH_DEBOUNCE_MS,
   onInboxInvalidate,
   onInboxNew,
   onInboxSummaryInvalidate,
@@ -220,6 +221,27 @@ it.each(SEEDS)(
       // Drain: every event and response is eventually delivered, and the user
       // ends up back on the Inbox page.
       if (!page) page = mountPage();
+      for (let guard = 0; guard < 500 && (pending.length || events.length); guard++) {
+        const event = events.shift();
+        if (event) await act(async () => event(qc));
+        while (pending.length) {
+          const [release] = pending.splice(Math.floor(rand() * pending.length), 1);
+          await act(async () => release!());
+        }
+        for (let i = 0; i < 4; i++) await tick();
+      }
+      void flushCoalescedRefresh(qc, WS);
+      await tick();
+      while (pending.length) await act(async () => pending.shift()!());
+      // A write's refresh is debounced on a wall-clock 100 ms timer
+      // (MUL-12320), which the event/response drain above cannot advance: on a
+      // loaded CI runner that timer can still be pending here, leaving the
+      // list one round behind the badge at the assertion (seed 242). Give the
+      // window its time, then drain the responses it schedules like any
+      // other round.
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, INBOX_REFRESH_DEBOUNCE_MS * 2));
+      });
       for (let guard = 0; guard < 500 && (pending.length || events.length); guard++) {
         const event = events.shift();
         if (event) await act(async () => event(qc));
