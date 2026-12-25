@@ -419,7 +419,7 @@ function handleDeepLink(url: string): void {
     const parsed = new URL(url);
     if (parsed.protocol !== `${PROTOCOL}:`) return;
 
-    // multica://auth/callback?token=<jwt>&nonce=<nonce>
+    // cyberagent://auth/callback?token=<jwt>&nonce=<nonce>
     if (parsed.hostname === "auth" && parsed.pathname === "/callback") {
       const token = parsed.searchParams.get("token");
       const nonce = parsed.searchParams.get("nonce");
@@ -435,7 +435,7 @@ function handleDeepLink(url: string): void {
       return;
     }
 
-    // multica://invite/<invitationId>
+    // cyberagent://invite/<invitationId>
     // Dispatched from the web invite page when the user chooses "Open in
     // desktop app". The renderer opens the invite overlay — no tab, no
     // route persistence, so deep-linking the same invite twice stays safe.
@@ -445,7 +445,7 @@ function handleDeepLink(url: string): void {
       return;
     }
 
-    // multica://apps/callback?app_connected=<slug>&return_to=<path>
+    // cyberagent://apps/callback?app_connected=<slug>&return_to=<path>
     if (parsed.hostname === "apps" && parsed.pathname === "/callback") {
       const callback = parseAppConnectDeepLink(url);
       if (!callback) return;
@@ -469,7 +469,7 @@ function handleDeepLink(url: string): void {
       return;
     }
 
-    // multica://open/{issue,chat,project,doc}?url=…
+    // cyberagent://open/{issue,chat,project,doc}?url=…
     if (
       parsed.hostname === "open" &&
       (parsed.pathname === "/issue" ||

@@ -292,7 +292,7 @@ describe("Desktop auto-handoff", () => {
 
     await waitFor(() => {
       expect(hrefSetter).toHaveBeenCalledWith(
-        `multica://open/issue?url=${encodeURIComponent("https://app.multica.ai/acme/issues/MUL-123#comment-c1")}`,
+        `cyberagent://open/issue?url=${encodeURIComponent("https://app.multica.ai/acme/issues/MUL-123#comment-c1")}`,
       );
     });
     expect(await screen.findByText("Opening in Desktop")).toBeInTheDocument();
@@ -331,7 +331,7 @@ describe("Desktop auto-handoff", () => {
 
       await waitFor(() => {
         expect(hrefSetter).toHaveBeenCalledWith(
-          `multica://open/${kind}?url=${encodeURIComponent(`https://app.multica.ai${path}`)}`,
+          `cyberagent://open/${kind}?url=${encodeURIComponent(`https://app.multica.ai${path}`)}`,
         );
       });
     }
@@ -377,14 +377,14 @@ describe("Desktop auto-handoff", () => {
 
     await waitFor(() => {
       expect(hrefSetter).toHaveBeenCalledWith(
-        `multica://open/issue?url=${encodeURIComponent("https://app.multica.ai/acme/issues/MUL-123#comment-c1")}`,
+        `cyberagent://open/issue?url=${encodeURIComponent("https://app.multica.ai/acme/issues/MUL-123#comment-c1")}`,
       );
     });
     expect(state.replace).toHaveBeenCalledWith(
       `/login?next=${encodeURIComponent("/acme/issues/MUL-123#comment-c1")}`,
     );
     expect(useDesktopHandoffNoticeStore.getState().notice?.deepLinkUrl).toContain(
-      "multica://open/issue?",
+      "cyberagent://open/issue?",
     );
   });
 
@@ -522,11 +522,11 @@ describe("Desktop auto-handoff", () => {
     ).not.toBeInTheDocument();
     if (userAgent === FIREFOX_MAC_UA) {
       const iframe = document.body.querySelector("iframe");
-      expect(iframe?.getAttribute("src")).toContain("multica://open/issue?");
+      expect(iframe?.getAttribute("src")).toContain("cyberagent://open/issue?");
       expect(hrefSetter).not.toHaveBeenCalled();
     } else {
       expect(hrefSetter).toHaveBeenCalledWith(
-        expect.stringContaining("multica://open/issue?"),
+        expect.stringContaining("cyberagent://open/issue?"),
       );
     }
 
@@ -811,7 +811,7 @@ describe("Desktop auto-handoff", () => {
 
     await waitFor(() => {
       expect(hrefSetter).toHaveBeenCalledWith(
-        `multica://open/issue?url=${encodeURIComponent("https://app.multica.ai/acme/issues/MUL-123#comment-c7")}`,
+        `cyberagent://open/issue?url=${encodeURIComponent("https://app.multica.ai/acme/issues/MUL-123#comment-c7")}`,
       );
     });
     expect(

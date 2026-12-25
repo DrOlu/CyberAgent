@@ -56,7 +56,7 @@ type recentDesktopClientsResponse struct {
 
 // ListRecentDesktopClients returns the current user's most recently active
 // desktop client per OS from the last 30 days. Used by the web app when an
-// external link arrives to decide whether to hand off to Multica Desktop.
+// external link arrives to decide whether to hand off to CyberAgent Desktop.
 func (h *Handler) ListRecentDesktopClients(w http.ResponseWriter, r *http.Request) {
 	userID, ok := requireUserID(w, r)
 	if !ok {

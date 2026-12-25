@@ -33,7 +33,7 @@ export default function WorkspaceLayout({
   const router = useRouter();
   const pathname = usePathname();
 
-  // Auto-handoff external detail links to Multica Desktop once auth settles
+  // Auto-handoff external detail links to CyberAgent Desktop once auth settles
   // for signed-in visitors. Runs here so it starts in parallel with workspace
   // resolution instead of waiting for page content.
   useAuthenticatedDesktopAutoHandoff({

@@ -138,12 +138,12 @@ describe("IssueDeepLinkBridge", () => {
 
   it("opens project and doc deep links across workspaces with query and hash", () => {
     render(ui());
-    const projectUrl = `multica://open/project?url=${encodeURIComponent("https://tasks.example/other/projects/proj-1?tab=activity")}`;
+    const projectUrl = `cyberagent://open/project?url=${encodeURIComponent("https://tasks.example/other/projects/proj-1?tab=activity")}`;
     act(() => receive!(projectUrl));
     expect(useTabStore.getState().activeWorkspaceSlug).toBe("other");
     expect(getActiveTab(useTabStore.getState())?.url).toBe("/other/projects/proj-1?tab=activity");
 
-    const docUrl = `multica://open/doc?url=${encodeURIComponent("https://tasks.example/acme/docs/doc-1#comment-c9")}`;
+    const docUrl = `cyberagent://open/doc?url=${encodeURIComponent("https://tasks.example/acme/docs/doc-1#comment-c9")}`;
     act(() => receive!(docUrl));
     expect(useTabStore.getState().activeWorkspaceSlug).toBe("acme");
     expect(getActiveTab(useTabStore.getState())?.url).toBe("/acme/docs/doc-1#comment-c9");
@@ -154,7 +154,7 @@ describe("IssueDeepLinkBridge", () => {
     const previous = getActiveTab(useTabStore.getState());
     act(() =>
       receive!(
-        `multica://open/project?url=${encodeURIComponent("https://other.example/acme/projects/proj-1")}`,
+        `cyberagent://open/project?url=${encodeURIComponent("https://other.example/acme/projects/proj-1")}`,
       ),
     );
     expect(error).toHaveBeenCalledWith(enIssues.desktop.link_other_instance);
@@ -162,7 +162,7 @@ describe("IssueDeepLinkBridge", () => {
 
     act(() =>
       receive!(
-        `multica://open/doc?url=${encodeURIComponent("https://tasks.example/private/docs/doc-1")}`,
+        `cyberagent://open/doc?url=${encodeURIComponent("https://tasks.example/private/docs/doc-1")}`,
       ),
     );
     expect(error).toHaveBeenCalledWith(enIssues.desktop.link_workspace_unavailable);

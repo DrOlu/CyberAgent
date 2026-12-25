@@ -571,7 +571,7 @@ describe("LoginPage", () => {
       await userEvent.setup().click(button);
 
       expect(hrefSetter).toHaveBeenCalledWith(
-        `multica://open/issue?url=${encodeURIComponent("https://app.multica.ai/acme/issues/MUL-123#comment-c1")}`,
+        `cyberagent://open/issue?url=${encodeURIComponent("https://app.multica.ai/acme/issues/MUL-123#comment-c1")}`,
       );
       expect(window.localStorage.getItem("multica_desktop_confirmed")).toContain(
         '"os":"macos"',

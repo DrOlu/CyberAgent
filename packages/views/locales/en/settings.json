@@ -217,7 +217,7 @@
     "desktop_app_title": "Desktop app",
     "auto_open_in_desktop": {
       "title": "Automatically open links in Desktop",
-      "hint": "Hand off issue, chat, project, and doc links opened from outside the browser to Multica Desktop. Saved on this browser."
+      "hint": "Hand off issue, chat, project, and doc links opened from outside the browser to CyberAgent Desktop. Saved on this browser."
     }
   },
   "appearance": {

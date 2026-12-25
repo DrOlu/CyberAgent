@@ -218,7 +218,7 @@ export function tryUnauthenticatedDesktopHandoff(): boolean {
 
 /**
  * Workspace-layout hook that decides whether an external link arriving in a
- * fresh browser tab should automatically open in Multica Desktop.
+ * fresh browser tab should automatically open in CyberAgent Desktop.
  *
  * Runs at the `[workspaceSlug]/layout.tsx` boundary before workspace or page
  * content finishes loading. Unauthenticated visits are handled synchronously

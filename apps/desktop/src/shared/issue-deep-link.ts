@@ -2,8 +2,8 @@ import { parseDocWindowPath, parseIssueWindowPath } from "./entity-window";
 import { parseWorkspaceSlug } from "./workspace-window";
 
 /**
- * `multica://open/issue?url=…`, `multica://open/chat?url=…`,
- * `multica://open/project?url=…`, and `multica://open/doc?url=…`, the links
+ * `cyberagent://open/issue?url=…`, `cyberagent://open/chat?url=…`,
+ * `cyberagent://open/project?url=…`, and `cyberagent://open/doc?url=…`, the links
  * another app uses to open an issue, chat session, project, or doc in the
  * desktop app.
  */
@@ -31,7 +31,7 @@ export function parseIssueDeepLink(
 ): IssueDeepLink | null {
   try {
     const link = new URL(value);
-    if (link.protocol !== "multica:" || link.host !== "open") return null;
+    if (link.protocol !== "cyberagent:" || link.host !== "open") return null;
     const kind = PATHNAME_TO_KIND[link.pathname] ?? null;
     if (!kind) return null;
     const url = new URL(link.searchParams.get("url") ?? "");

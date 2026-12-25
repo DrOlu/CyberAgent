@@ -217,7 +217,7 @@
     "desktop_app_title": "Aplicativo desktop",
     "auto_open_in_desktop": {
       "title": "Abrir links automaticamente no desktop",
-      "hint": "Abre automaticamente no Multica Desktop links de tarefas, chats, projetos e documentos abertos fora do navegador. Salvo neste navegador."
+      "hint": "Abre automaticamente no CyberAgent Desktop links de tarefas, chats, projetos e documentos abertos fora do navegador. Salvo neste navegador."
     }
   },
   "appearance": {

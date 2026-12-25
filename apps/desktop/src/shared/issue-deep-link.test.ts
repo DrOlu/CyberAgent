@@ -89,7 +89,7 @@ describe("parseIssueDeepLink for chats", () => {
   });
 });
 
-const projectLink = (url: string) => `multica://open/project?url=${encodeURIComponent(url)}`;
+const projectLink = (url: string) => `cyberagent://open/project?url=${encodeURIComponent(url)}`;
 
 describe("parseIssueDeepLink for projects", () => {
   it("opens a project detail preserving query and hash", () => {
@@ -135,7 +135,7 @@ describe("parseIssueDeepLink for projects", () => {
   });
 });
 
-const docLink = (url: string) => `multica://open/doc?url=${encodeURIComponent(url)}`;
+const docLink = (url: string) => `cyberagent://open/doc?url=${encodeURIComponent(url)}`;
 
 describe("parseIssueDeepLink for docs", () => {
   it("opens a doc detail preserving query and comment hash", () => {
