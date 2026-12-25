@@ -39,7 +39,11 @@ describe("matchesPinyin", () => {
     const longRepeated = "一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一一";
     const start = performance.now();
     expect(matchesPinyin(longRepeated, "yiyiyiyiyiyiyiyiyiyiyiyiyiyix")).toBe(false);
-    expect(performance.now() - start).toBeLessThan(20);
+    // The memoized matcher is polynomial — each (offset, qi) state runs once — so
+    // a healthy run finishes well under a millisecond, while exponential
+    // backtracking would take minutes. Keep a wide wall-clock margin so shared-CI
+    // runner jitter (observed ~25ms under parallel load) cannot fail the guard.
+    expect(performance.now() - start).toBeLessThan(250);
   });
 
   it("reuses object-bound pinyin across >4,096 distinct Chinese items with zero recomputes on consecutive queries", () => {
