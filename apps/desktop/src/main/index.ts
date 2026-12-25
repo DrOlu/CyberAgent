@@ -1,6 +1,6 @@
 // Main-process entry. Keep this file — and everything it imports statically —
 // small: on Windows and Linux the OS starts a new process for every
-// multica:// link, and that process only has to hand the link to the running
+// cyberagent:// link, and that process only has to hand the link to the running
 // instance (Electron's `second-instance` event) and quit. Anything imported
 // here is paid on every link click, so the application itself lives in
 // main-app.ts and is loaded only once this process holds the
@@ -19,10 +19,10 @@ import { join } from "path";
 // without fighting for the shared single-instance lock. The suffix is
 // appended to the app name + userData path, so each worktree gets its own
 // lock file. Default (no env var) keeps behavior unchanged — the common
-// single-worktree case still lands at "Multica Canary".
+// single-worktree case still lands at "CyberAgent Canary".
 const DEV_APP_NAME = process.env.DESKTOP_APP_SUFFIX
-  ? `Multica Canary ${process.env.DESKTOP_APP_SUFFIX}`
-  : "Multica Canary";
+  ? `CyberAgent Canary ${process.env.DESKTOP_APP_SUFFIX}`
+  : "CyberAgent Canary";
 
 // Same check as `is.dev` from @electron-toolkit/utils, without loading it.
 if (!app.isPackaged) {
@@ -35,7 +35,7 @@ if (!app.isPackaged) {
   // to "Multica", but anchoring it here makes WM_CLASS ↔ StartupWMClass
   // (declared in electron-builder.yml) survive a regression in
   // productName / the build pipeline. Must run before requestSingleInstanceLock().
-  app.setName("Multica");
+  app.setName("CyberAgent");
 }
 
 // --- Single instance lock ------------------------------------------------

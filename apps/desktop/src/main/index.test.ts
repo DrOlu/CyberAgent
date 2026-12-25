@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// The main entry runs in every process the OS starts for a multica:// link.
+// The main entry runs in every process the OS starts for a cyberagent:// link.
 // On Windows and Linux that is a brand-new process per link, which only needs
 // to hand the link to the running instance and quit. These tests pin that the
 // hand-off path never loads the main application module.
