@@ -8,6 +8,8 @@ import { Step, Steps } from "fumadocs-ui/components/steps";
 
 CyberAgent 預設使用信箱驗證碼登入，也可以增加 Google OAuth。已經存在的使用者始終可以再次登入；註冊限制只決定是否允許建立新帳號。
 
+使用者還可以用通行密鑰或驗證器應用保護自己的帳號，見[兩步驟驗證](/two-step-verification)。
+
 ## 信箱驗證碼
 
 使用者輸入信箱後，CyberAgent 會傳送一個 6 位驗證碼。驗證碼 10 分鐘內有效，驗證成功後瀏覽器獲得登入 cookie。
@@ -71,7 +73,7 @@ SMTP_EHLO_NAME=mail.example.com
 
 ### 無郵件服務時的行為
 
-伺服器仍可啟動，但驗證碼和邀請連結只會寫入日誌，不會傳送郵件。這種模式只適合本地開發。
+伺服器仍可啟動，但驗證碼和邀請連結會寫入日誌，不會傳送郵件。這種模式只適合本地開發。擁有者和管理員也可以在設定 → 成員複製待接受的[邀請連結](/members-roles)。
 
 啟動日誌會說明當前使用的是 `Resend API`、`SMTP relay` 還是 `DEV mode`。
 

@@ -1511,8 +1511,6 @@ describe("SearchCommand", () => {
         {
           issue_id: issue.id,
           item_id: "inbox-1",
-          // Must stay in the future: findSnoozedInboxIssue hides expired
-          // snoozes, and the real-clock test below asserts the Cancel row.
           snoozed_until: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
           standalone: true,
         },
