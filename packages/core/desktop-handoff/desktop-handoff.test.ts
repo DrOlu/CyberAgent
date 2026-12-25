@@ -48,7 +48,7 @@ describe("parseDesktopHandoffTarget & buildDesktopDeepLinkUrl", () => {
       displayIdentifier: "MUL-123",
     });
     expect(buildDesktopDeepLinkUrl(target!, "https://multica.ai")).toBe(
-      `multica://open/issue?url=${encodeURIComponent("https://multica.ai/acme/issues/MUL-123?view=activity#comment-c1")}`,
+      `cyberagent://open/issue?url=${encodeURIComponent("https://multica.ai/acme/issues/MUL-123?view=activity#comment-c1")}`,
     );
   });
 
@@ -69,7 +69,7 @@ describe("parseDesktopHandoffTarget & buildDesktopDeepLinkUrl", () => {
         "https://multica.ai",
       ),
     ).toBe(
-      `multica://open/chat?url=${encodeURIComponent("https://multica.ai/acme/chat?session=s-1")}`,
+      `cyberagent://open/chat?url=${encodeURIComponent("https://multica.ai/acme/chat?session=s-1")}`,
     );
 
     expect(
@@ -78,7 +78,7 @@ describe("parseDesktopHandoffTarget & buildDesktopDeepLinkUrl", () => {
         "https://multica.ai",
       ),
     ).toBe(
-      `multica://open/project?url=${encodeURIComponent("https://multica.ai/acme/projects/proj-1?tab=activity#top")}`,
+      `cyberagent://open/project?url=${encodeURIComponent("https://multica.ai/acme/projects/proj-1?tab=activity#top")}`,
     );
 
     expect(
@@ -87,13 +87,13 @@ describe("parseDesktopHandoffTarget & buildDesktopDeepLinkUrl", () => {
         "https://multica.ai",
       ),
     ).toBe(
-      `multica://open/doc?url=${encodeURIComponent("https://multica.ai/acme/docs/doc-1?comment=c1#comment-c1")}`,
+      `cyberagent://open/doc?url=${encodeURIComponent("https://multica.ai/acme/docs/doc-1?comment=c1#comment-c1")}`,
     );
 
     expect(
       buildDesktopDeepLinkUrl("/acme/docs/doc-1/history", "https://multica.ai"),
     ).toBe(
-      `multica://open/doc?url=${encodeURIComponent("https://multica.ai/acme/docs/doc-1/history")}`,
+      `cyberagent://open/doc?url=${encodeURIComponent("https://multica.ai/acme/docs/doc-1/history")}`,
     );
   });
 
@@ -110,7 +110,7 @@ describe("parseDesktopHandoffTarget & buildDesktopDeepLinkUrl", () => {
         "https://multica.ai",
       ),
     ).toBe(
-      `multica://open/issue?url=${encodeURIComponent("https://multica.ai/acme/issues/MUL-1#comment-c1")}`,
+      `cyberagent://open/issue?url=${encodeURIComponent("https://multica.ai/acme/issues/MUL-1#comment-c1")}`,
     );
   });
 

@@ -4,7 +4,7 @@ const FIREFOX_RE = /Firefox\/|FxiOS\//i;
 const CHROMIUM_DESKTOP_RE = /(?:Chrome|Chromium|Edg)\//i;
 
 /**
- * Whether this browser silently ignores an unregistered `multica://` protocol
+ * Whether this browser silently ignores an unregistered `cyberagent://` protocol
  * launch without turning the page into an error screen or showing an OS/browser
  * error alert every time.
  *
@@ -35,7 +35,7 @@ export function isFirefoxBrowser(
 }
 
 /**
- * Launch a `multica://` deep link safely.
+ * Launch a `cyberagent://` deep link safely.
  *
  * - On Firefox, dispatch via a temporary hidden iframe so an unregistered
  *   protocol never replaces the active web page with Firefox's error screen.
@@ -48,7 +48,7 @@ export function launchDesktopDeepLink(
   options?: { userAgent?: string },
 ): void {
   if (typeof window === "undefined") return;
-  if (!deepLinkUrl.startsWith("multica://")) return;
+  if (!deepLinkUrl.startsWith("cyberagent://")) return;
 
   const ua = options?.userAgent ?? navigator.userAgent;
   if (isFirefoxBrowser(ua) && typeof document !== "undefined" && document.body) {
@@ -63,6 +63,6 @@ export function launchDesktopDeepLink(
     return;
   }
 
-  // eslint-disable-next-line no-restricted-syntax -- deliberate multica:// custom-protocol handoff from web to Multica Desktop
+  // eslint-disable-next-line no-restricted-syntax -- deliberate cyberagent:// custom-protocol handoff from web to Multica Desktop
   window.location.href = deepLinkUrl;
 }

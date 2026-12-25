@@ -91,7 +91,7 @@ export function compareSemver(a: string, b: string): number | null {
 }
 
 /**
- * Whether a Desktop client of `version` handles `multica://open/<kind>`.
+ * Whether a Desktop client of `version` handles `cyberagent://open/<kind>`.
  * Unknown or unparseable versions always return false.
  */
 export function supportsDesktopDeepLinkKind(
@@ -247,7 +247,7 @@ export function parseDesktopHandoffTarget(
 }
 
 /**
- * Build a `multica://open/<kind>?url=...` deep link for a supported path, or
+ * Build a `cyberagent://open/<kind>?url=...` deep link for a supported path, or
  * return null for unsupported paths or invalid origins.
  */
 export function buildDesktopDeepLinkUrl(
@@ -268,5 +268,5 @@ export function buildDesktopDeepLinkUrl(
     return null;
   }
   const fullUrl = normalizedOrigin + target.path;
-  return `multica://open/${target.kind}?url=${encodeURIComponent(fullUrl)}`;
+  return `cyberagent://open/${target.kind}?url=${encodeURIComponent(fullUrl)}`;
 }

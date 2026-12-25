@@ -452,6 +452,16 @@ open('.goreleaser.yml', 'w').write(text)
   _sed packages/views/auth/google-oauth-state.ts 's|multica://|cyberagent://|g'
   _sed packages/views/auth/google-oauth-state.test.ts 's|multica://|cyberagent://|g'
 
+  # packages/core/desktop-handoff builds the OS deep link apps/web hands off
+  # (buildDesktopDeepLinkUrl + launchDesktopDeepLink, incl. the startsWith
+  # scheme guard in browser.ts). It must match the desktop's registered
+  # scheme (cyberagent) — upstream syncs restore `multica://` here while the
+  # blanket apps/web rule rebrands the consuming tests to cyberagent://, the
+  # mismatch that broke CI run 51811857437.
+  _sed packages/core/desktop-handoff/deep-link.ts 's|multica://|cyberagent://|g'
+  _sed packages/core/desktop-handoff/browser.ts 's|multica://|cyberagent://|g'
+  _sed packages/core/desktop-handoff/desktop-handoff.test.ts 's|multica://|cyberagent://|g'
+
   # ── Web — OS deep-link protocol handoff to the desktop app ────────────
   # apps/web only emits multica:// for OS deep links (auth callback redirect
   # and open-issue handoff). Those MUST match the desktop's registered
