@@ -61,7 +61,7 @@ describe("desktop main entry", () => {
     await loadEntry();
 
     expect(ctx.calls).toEqual([
-      "setName:Multica",
+      "setName:CyberAgent",
       "requestSingleInstanceLock",
       "quit",
     ]);
@@ -71,7 +71,7 @@ describe("desktop main entry", () => {
   it("loads the main app once it holds the single-instance lock", async () => {
     await loadEntry();
 
-    expect(ctx.calls).toEqual(["setName:Multica", "requestSingleInstanceLock"]);
+    expect(ctx.calls).toEqual(["setName:CyberAgent", "requestSingleInstanceLock"]);
     expect(ctx.mainAppLoaded).toBe(true);
   });
 
@@ -82,8 +82,8 @@ describe("desktop main entry", () => {
     await loadEntry();
 
     expect(ctx.calls).toEqual([
-      "setName:Multica Canary wt2",
-      "setPath:userData:/fake/appData/Multica Canary wt2",
+      "setName:CyberAgent Canary wt2",
+      "setPath:userData:/fake/appData/CyberAgent Canary wt2",
       "requestSingleInstanceLock",
     ]);
     expect(ctx.mainAppLoaded).toBe(true);

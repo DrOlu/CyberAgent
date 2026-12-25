@@ -112,6 +112,13 @@ open('.goreleaser.yml', 'w').write(text)
   _sed apps/desktop/src/main/index.ts 's/app.setName("Multica");/app.setName("CyberAgent");/g'
   _sed apps/desktop/src/main/index.ts 's/is.dev ? "ai.multica.desktop.dev" : "ai.multica.desktop",/is.dev ? "ng.hyperspace.cyberagent.dev" : "ng.hyperspace.cyberagent",/g'
 
+  # index.test.ts tracks upstream like index.ts; mirror the index.ts app-name
+  # deltas in the single-instance test expectations (setName / setPath
+  # strings assert the rebranded app name and Canary dev title).
+  _sed apps/desktop/src/main/index.test.ts 's/setName:Multica Canary/setName:CyberAgent Canary/g'
+  _sed apps/desktop/src/main/index.test.ts 's|/fake/appData/Multica Canary|/fake/appData/CyberAgent Canary|g'
+  _sed apps/desktop/src/main/index.test.ts 's/setName:Multica/setName:CyberAgent/g'
+
   # ── package.json (root) ─────────────────────────────────────────────────
   _sed package.json 's/"name": "multica"/"name": "cyberagent"/g'
 
