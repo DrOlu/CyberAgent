@@ -172,7 +172,7 @@ Testing motion/react in jsdom:
 - A `duration: 0` value reaches the element's style on Motion's next frame, not in the same commit. Wait a frame before asserting it.
 - jsdom never applies discrete values from `transitionEnd`, such as `overflow` or `display`. Check those in the real app.
 
-When an interaction changes size, position, or what appears on screen, capture a GIF and frame-by-frame measurements from the running app. For internal PRs, share both on the Multica issue. Only external PRs require [GitHub attachments](../../../CONTRIBUTING.md#screenshots-and-recordings).
+When an interaction changes size, position, or what appears on screen, capture a GIF and frame-by-frame measurements from the running app. For internal PRs, share both on the CyberAgent issue. Only external PRs require [GitHub attachments](../../../CONTRIBUTING.md#screenshots-and-recordings).
 
 Run `scripts/motion/capture.mjs` against a `make up` environment to capture both. Use `scripts/motion/inbox-tabs.mjs` as a sample scenario.
 

@@ -118,7 +118,7 @@ export function ProjectIdentity({ project, compact = false, onUpdate, ref }: {
         {/* The header keeps its saved width during typing. Only the overview grows with the draft. */}
         <span aria-hidden="true" className={cn(
           "invisible col-start-1 row-start-1 px-1",
-          compact ? "min-w-22 truncate text-label font-medium max-md:text-base" : "whitespace-pre-wrap text-title font-semibold tracking-tight [overflow-wrap:anywhere]",
+          compact ? "min-w-22 truncate text-label font-medium max-md:text-title-sm" : "whitespace-pre-wrap text-title font-semibold tracking-tight [overflow-wrap:anywhere]",
         )}>{compact ? project.title : draft ?? project.title}</span>
         <Tooltip disabled={draft !== null}>
           <TooltipTrigger render={compact ? <input size={1} {...field} /> : <textarea rows={1} {...field} />} />
