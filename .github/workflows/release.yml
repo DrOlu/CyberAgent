@@ -445,7 +445,14 @@ jobs:
             target: linux
           - os: windows-latest
             target: win
-          - os: macos-latest
+          # macos-15-intel, not macos-latest: the arm64 hosted pool repeatedly
+          # starved Release runs (run 52136382279, 2026-12-27 — "job was not
+          # acquired by Runner of type hosted even after multiple attempts",
+          # 3 attempts over ~1.5h). The mac arm64 build is fully cross-arch:
+          # Go CLI via GOOS/GOARCH (bundle-cli.mjs), sherpa-onnx via npm pack
+          # of the target arch (bundle-voice-engine.mjs), Electron dist
+          # per-arch — nothing on this job compiles for the host arch.
+          - os: macos-15-intel
             target: mac
             arch: arm64
     runs-on: ${{ matrix.os }}

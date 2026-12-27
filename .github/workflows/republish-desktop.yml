@@ -28,7 +28,10 @@ permissions:
 jobs:
   desktop:
     if: github.repository_owner == 'DrOlu'
-    runs-on: ${{ inputs.target == 'win' && 'windows-latest' || inputs.target == 'mac' && 'macos-latest' || 'ubuntu-latest' }}
+    # macos-15-intel for mac: arm64 hosted pool starved Release run
+    # 52136382279 (2026-12-27, 3 failed runner acquisitions in ~1.5h).
+    # The mac arm64 build is cross-arch (see release.yml desktop matrix).
+    runs-on: ${{ inputs.target == 'win' && 'windows-latest' || inputs.target == 'mac' && 'macos-15-intel' || 'ubuntu-latest' }}
     steps:
       - name: Checkout tag
         uses: actions/checkout@v4
