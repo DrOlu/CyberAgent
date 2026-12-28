@@ -224,7 +224,7 @@ Qualquer pessoa com acesso à tarefa pode ler os logs de um ambiente. O CyberAge
 | Parado | Parado por um agente, um membro ou pelo TTL ("Parado ao expirar"). |
 | Sem resposta | A máquina que o executa não o reporta há três minutos: o daemon parou, ou a máquina entrou em suspensão ou ficou offline. Ele volta a mostrar o estado real assim que o daemon se reportar. |
 
-Enquanto o daemon está parado, ele não supervisiona nada; ambientes cujos processos continuam vivos são retomados quando o daemon reinicia. Um diretório de execução com um ambiente em execução não é removido pela limpeza de workspaces do daemon até que o ambiente pare. O mesmo vale para o worktree de uma execução em um [diretório local](/project-resources): ele permanece até que o último ambiente em execução nele pare, encerre ou atinja o TTL e então é removido; um ambiente que terminou ali não pode mais ser reiniciado.
+Enquanto o daemon está parado, ele não supervisiona nada; ambientes cujos processos continuam vivos são retomados quando o daemon reinicia. Um diretório de execução com um ambiente em execução não é removido pela limpeza de workspaces do daemon até que o ambiente pare.
 
 ## Deixe um agente escrever o arquivo [#agent]
 
