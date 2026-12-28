@@ -71,6 +71,8 @@ Depuis cet endroit, vous pouvez :
 
 ![Enregistrement d'exécution : chronologie des états, résumé de l'agent et appels d'outils individuels](/images/docs/task-transcript.webp)
 
+Quand Antigravity lance un sous-agent, l’exécution parente enregistre ce lancement comme un appel d’outil.
+
 <Callout type="warning">
 Changer l'assigné ou le statut d'une tâche n'arrête pas une exécution déjà démarrée. Pour en interrompre une, arrêtez l'exécution correspondante dans le journal d'exécution. Les exécutions actives ne sont annulées avec une tâche que lorsque la tâche est supprimée.
 </Callout>
@@ -154,6 +156,8 @@ Les valeurs ci-dessous reflètent la configuration par défaut du serveur, pour 
 | `dispatched` | Prise en charge ; l'outil démarre | Considérée comme en échec après plus de **5 minutes** dans cet état |
 | `waiting_local_directory` | En attente de la libération du verrou du répertoire local | Pas de délai propre ; reprend le processus de démarrage une fois le répertoire libéré |
 | `running` | L'outil de codage IA est en cours d'exécution | Pas de durée maximale fixe ; la vivacité suit le signal de vie du runtime — un toutes les 15 secondes ; un runtime qui perd son signal de vie est marqué hors ligne au plus tard en 3 minutes environ, et ses exécutions échouent avec lui |
+
+Une erreur Codex `workspace routing discovery timed out` n’est traitée comme une coupure réseau de l’outil que si aucun appel d’outil n’a démarré pendant le tour. Si un appel a démarré, l’exécution n’est pas relancée automatiquement ; consultez le journal d’exécution avant de relancer manuellement.
 
 La relance automatique ne couvre que les défaillances transitoires ci-dessous, et ne s'applique qu'aux exécutions rattachées à une tâche ou à une discussion (hors mode **Exécution seule** des automatisations) :
 
