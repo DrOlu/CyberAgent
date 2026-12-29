@@ -26,7 +26,7 @@ import {
 /**
  * `/apps/return` — browser landing page after an app OAuth or GitHub flow
  * started from Desktop finishes. Automatically hands control back via a
- * `multica://` link without requiring a web session, and keeps a manual button
+ * `cyberagent://` link without requiring a web session, and keeps a manual button
  * if the browser blocks or dismisses the automatic protocol prompt. A GitHub
  * connection can also be confirmed in the browser instead.
  */

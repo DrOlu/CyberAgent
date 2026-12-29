@@ -217,7 +217,7 @@
     "desktop_app_title": "Desktop app",
     "auto_open_in_desktop": {
       "title": "Automatically open links in Desktop",
-      "hint": "Hand off issue, chat, project, and doc links opened from outside the browser to Multica Desktop. Saved on this browser."
+      "hint": "Hand off issue, chat, project, and doc links opened from outside the browser to CyberAgent Desktop. Saved on this browser."
     }
   },
   "appearance": {
@@ -473,7 +473,7 @@
         "description": "Open or close the floating chat window. Opening it focuses the message input."
       },
       "newChat": {
-        "label": "Ask Multica",
+        "label": "Ask CyberAgent",
         "description": "Start a new chat in the floating chat window."
       },
       "findInIssue": {
@@ -670,7 +670,7 @@
   "chat": {
     "floating_label": "Floating chat window",
     "floating_hint": "Show the floating chat button on every page.",
-    "ask_agent_label": "Ask Multica agent",
+    "ask_agent_label": "Ask CyberAgent agent",
     "ask_agent_hint": "The agent a new chat from the bottom bar starts with, in this workspace.",
     "ask_agent_last_used": "Last used"
   },
@@ -1274,7 +1274,7 @@
     },
     "system": {
       "title": "System notifications",
-      "label": "Show system notifications when Multica is in the background"
+      "label": "Show system notifications when CyberAgent is in the background"
     },
     "browser": {
       "label": "Browser notifications",
@@ -1430,13 +1430,13 @@
     "add_account": "Add account or organization",
     "disconnect_account": "Disconnect {{login}}",
     "errors": {
-      "missing_authorization": "GitHub did not return user authorization. Retry connecting and complete authorization. If it repeats for an existing installation, ask your Multica operator for help.",
+      "missing_authorization": "GitHub did not return user authorization. Retry connecting and complete authorization. If it repeats for an existing installation, ask your CyberAgent operator for help.",
       "installation_not_authorized": "Use the owning GitHub account for a personal installation, or an account with admin access to every authorized repository for an organization. Select at least one repository.",
       "invalid_state": "This GitHub connection request expired or is invalid. Start the connection again from Settings → Code.",
       "incomplete_callback": "GitHub returned an incomplete connection response. Start the connection again from Settings → Code.",
       "bad_workspace": "Could not find the workspace for this connection. Open the intended workspace and retry from Settings → Code.",
-      "verification_failed": "Could not verify your GitHub installation access. Retry connecting; if it repeats, ask your Multica operator to check the GitHub App configuration.",
-      "persist_failed": "Could not save the GitHub connection. Retry from Settings → Code; if it repeats, contact your Multica operator.",
+      "verification_failed": "Could not verify your GitHub installation access. Retry connecting; if it repeats, ask your CyberAgent operator to check the GitHub App configuration.",
+      "persist_failed": "Could not save the GitHub connection. Retry from Settings → Code; if it repeats, contact your CyberAgent operator.",
       "admin_required": "Only a workspace owner or admin can connect GitHub. Ask one of them to start the connection from Settings → Code."
     },
     "feature_co_author_bot_description": "In Managed Bot mode, applies only to non-managed repositories.",
@@ -1576,7 +1576,7 @@
     "group_mentions_other": "{{count}} mentions",
     "group_forget": "Forget",
     "group_forget_title": "Forget this group?",
-    "group_forget_description": "Removes this group from Multica's list without deleting any messages in DingTalk.",
+    "group_forget_description": "Removes this group from CyberAgent's list without deleting any messages in DingTalk.",
     "group_forget_cancel": "Cancel",
     "group_forget_confirm": "Forget group",
     "group_forget_success": "Group removed from the inventory",
@@ -1680,7 +1680,7 @@
     "disconnect": "Disconnect",
     "disconnecting": "Disconnecting...",
     "disconnect_confirm_title": "Disconnect this Telegram bot?",
-    "disconnect_confirm_description": "The bot will stop receiving Telegram messages for this workspace. Chat history in Multica is kept; you can reconnect later from the same agent.",
+    "disconnect_confirm_description": "The bot will stop receiving Telegram messages for this workspace. Chat history in CyberAgent is kept; you can reconnect later from the same agent.",
     "disconnect_confirm_cancel": "Cancel",
     "toast_disconnected": "Disconnected Telegram bot",
     "toast_disconnect_failed": "Disconnect failed",
@@ -2551,7 +2551,7 @@
       "selected_domains": "Selected domains ({{count}})",
       "incremental_scopes_badge": "extra scopes",
       "scan_auth_hint": "Scan to approve access",
-      "token_managed_note": "Tokens are encrypted on the Multica server and refreshed automatically. You can add domains later.",
+      "token_managed_note": "Tokens are encrypted on the CyberAgent server and refreshed automatically. You can add domains later.",
       "auto_resume_note": "Waiting agents resume automatically once connected.",
       "manage_scopes": "Manage domains",
       "granted_domains_summary": "{{count}} domains authorized",
@@ -2762,7 +2762,7 @@
     "disconnect": "Disconnect",
     "disconnect_dialog": {
       "title": "Disconnect client?",
-      "description": "{{name}} will immediately lose access to Multica MCP.",
+      "description": "{{name}} will immediately lose access to CyberAgent MCP.",
       "cancel": "Cancel",
       "confirm": "Disconnect"
     },

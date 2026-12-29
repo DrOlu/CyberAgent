@@ -129,7 +129,7 @@ describe("AppConnectReturnPage", () => {
     const confirmPath = "/acme/settings?tab=code&github_grant=payload.signature";
     await waitFor(() => {
       expect(hrefSetter).toHaveBeenCalledWith(
-        `multica://open/settings?url=${encodeURIComponent(`https://multica.ai${confirmPath}`)}`,
+        `cyberagent://open/settings?url=${encodeURIComponent(`https://multica.ai${confirmPath}`)}`,
       );
     });
 

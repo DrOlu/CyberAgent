@@ -5,7 +5,7 @@ import { parseWorkspaceSlug } from "./workspace-window";
  * `cyberagent://open/issue?url=…`, `cyberagent://open/chat?url=…`,
  * `cyberagent://open/project?url=…`, and `cyberagent://open/doc?url=…`, the links
  * another app uses to open an issue, chat session, project, or doc in the
- * desktop app. `multica://open/settings?url=…` brings a GitHub connection back
+ * desktop app. `cyberagent://open/settings?url=…` brings a GitHub connection back
  * to Settings → Code to be confirmed.
  */
 export type IssueDeepLinkKind = "issue" | "chat" | "project" | "doc" | "settings";

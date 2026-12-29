@@ -181,7 +181,7 @@ describe("parseIssueDeepLink for docs", () => {
   });
 });
 
-const settingsLink = (url: string) => `multica://open/settings?url=${encodeURIComponent(url)}`;
+const settingsLink = (url: string) => `cyberagent://open/settings?url=${encodeURIComponent(url)}`;
 const grant = `eyJ3b3Jrc3BhY2VfaWQiOiIxIn0.${"a1".repeat(32)}`;
 
 describe("parseIssueDeepLink for GitHub confirmations", () => {

@@ -58,7 +58,7 @@ export function buildDesktopAppConnectCallbackUrl(
 /**
  * The Settings path that confirms a GitHub connection started from Desktop, or
  * null when the visit carries no grant. Desktop opens it through
- * `multica://open/settings`; versions that do not know that link confirm at the
+ * `cyberagent://open/settings`; versions that do not know that link confirm at the
  * same path in the browser.
  */
 export function buildGitHubConfirmPath(
@@ -74,5 +74,5 @@ export function buildGitHubConfirmPath(
 
 export function buildGitHubConfirmDeepLink(confirmPath: string): string {
   const origin = typeof window === "undefined" ? "" : window.location.origin;
-  return `multica://open/settings?url=${encodeURIComponent(origin + confirmPath)}`;
+  return `cyberagent://open/settings?url=${encodeURIComponent(origin + confirmPath)}`;
 }
