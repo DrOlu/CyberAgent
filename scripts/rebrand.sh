@@ -166,6 +166,7 @@ open('.goreleaser.yml', 'w').write(text)
       -e 's/Multica AI/CyberAgent/g' \
       -e 's/Multica Cloud/CyberAgent Cloud/g' \
       -e 's/Multica Desktop/CyberAgent Desktop/g' \
+      -e 's/Multica Projects/CyberAgent Projects/g' \
       -e 's/Multica Self-Hosted/CyberAgent Self-Hosted/g' \
       -e 's/Multica Projects/CyberAgent Projects/g' \
       -e 's/the Multica/the CyberAgent/g' \
