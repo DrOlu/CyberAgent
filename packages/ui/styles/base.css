@@ -506,12 +506,6 @@ html[data-sidebar-resizing="true"] * {
  * `rounded-label`, and toast close circles) are explicitly excluded so circles
  * stay round.
  *
- * `rounded-page` is excluded for cost. That frame clips the whole window, and
- * Chromium draws a superellipse clip through extra canvas-sized passes on every
- * frame: typing and window switches flicker or lag on a 5K display. It shares
- * a `:not()` with `rounded-label` because each extra `:not()` raises the
- * specificity of this rule, and themes must still be able to override it.
- *
  * `corner-shape` does not inherit, so the rule also covers `::before` and
  * `::after`: hairlines, highlights and focus rings drawn as overlays must bend
  * exactly like the surface they trace. Overlays of excluded hosts stay round. */
@@ -528,7 +522,7 @@ html[data-sidebar-resizing="true"] * {
       .mc-toast-btn,
       .mc-toast-btn-primary,
       .mc-notice-card
-    ):not([class*="rounded-full"]):not([class*="rounded-avatar"]):not([class*="rounded-label"], [class*="rounded-page"]) {
+    ):not([class*="rounded-full"]):not([class*="rounded-avatar"]):not([class*="rounded-label"]) {
     &,
     &::before,
     &::after {
