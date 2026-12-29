@@ -60,7 +60,7 @@ function isFalsyEnv(value: string | undefined): boolean {
 }
 
 /**
- * Enable the first-party PostHog reverse proxy on official Multica Cloud hosts
+ * Enable the first-party PostHog reverse proxy on official CyberAgent Cloud hosts
  * or whenever an operator explicitly configures PostHog on the web server.
  * Self-hosted instances without PostHog configuration stay off by default.
  */

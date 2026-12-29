@@ -11,7 +11,7 @@ describe("isPosthogProxyEnabled", () => {
     expect(isPosthogProxyEnabled({}, "localhost:3000")).toBe(false);
   });
 
-  it("is enabled automatically on official Multica Cloud hosts", () => {
+  it("is enabled automatically on official CyberAgent Cloud hosts", () => {
     expect(isPosthogProxyEnabled({}, "multica.ai")).toBe(true);
     expect(isPosthogProxyEnabled({}, "www.multica.ai")).toBe(true);
     expect(isPosthogProxyEnabled({}, "app.multica.ai")).toBe(true);
