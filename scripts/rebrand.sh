@@ -167,6 +167,7 @@ open('.goreleaser.yml', 'w').write(text)
       -e 's/Multica Cloud/CyberAgent Cloud/g' \
       -e 's/Multica Desktop/CyberAgent Desktop/g' \
       -e 's/Multica Self-Hosted/CyberAgent Self-Hosted/g' \
+      -e 's/Multica Projects/CyberAgent Projects/g' \
       -e 's/the Multica/the CyberAgent/g' \
       -e 's/The Multica/The CyberAgent/g' \
       -e 's/in Multica/in CyberAgent/g' \
@@ -261,6 +262,7 @@ open('.goreleaser.yml', 'w').write(text)
       -e 's|by Multica|by CyberAgent|g' \
       -e 's|by multica|by cyberagent|g' \
       -e 's|Multica Desktop|CyberAgent Desktop|g' \
+      -e 's|Multica Projects|CyberAgent Projects|g' \
       -e 's|sign in to multica|sign in to CyberAgent|g' \
       -e 's|access Multica|access CyberAgent|g' \
       {} + 2>/dev/null || true
