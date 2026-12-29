@@ -419,7 +419,7 @@ function handleDeepLink(url: string): void {
     const parsed = new URL(url);
     if (parsed.protocol !== `${PROTOCOL}:`) return;
 
-    // cyberagent://auth/callback?token=<jwt>&nonce=<nonce>
+    // multica://auth/callback?token=<jwt>&nonce=<nonce>
     if (parsed.hostname === "auth" && parsed.pathname === "/callback") {
       const token = parsed.searchParams.get("token");
       const nonce = parsed.searchParams.get("nonce");
@@ -435,7 +435,7 @@ function handleDeepLink(url: string): void {
       return;
     }
 
-    // cyberagent://invite/<invitationId>
+    // multica://invite/<invitationId>
     // Dispatched from the web invite page when the user chooses "Open in
     // desktop app". The renderer opens the invite overlay — no tab, no
     // route persistence, so deep-linking the same invite twice stays safe.
@@ -445,7 +445,7 @@ function handleDeepLink(url: string): void {
       return;
     }
 
-    // cyberagent://apps/callback?app_connected=<slug>&return_to=<path>
+    // multica://apps/callback?app_connected=<slug>&return_to=<path>
     if (parsed.hostname === "apps" && parsed.pathname === "/callback") {
       const callback = parseAppConnectDeepLink(url);
       if (!callback) return;
@@ -469,13 +469,14 @@ function handleDeepLink(url: string): void {
       return;
     }
 
-    // cyberagent://open/{issue,chat,project,doc}?url=…
+    // multica://open/{issue,chat,project,doc,settings}?url=…
     if (
       parsed.hostname === "open" &&
       (parsed.pathname === "/issue" ||
         parsed.pathname === "/chat" ||
         parsed.pathname === "/project" ||
-        parsed.pathname === "/doc")
+        parsed.pathname === "/doc" ||
+        parsed.pathname === "/settings")
     ) {
       // Keep the source instance in the payload. The authenticated renderer
       // validates it against runtime config before opening a workspace tab.
