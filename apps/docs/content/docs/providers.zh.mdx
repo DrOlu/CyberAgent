@@ -87,8 +87,6 @@ Inflection AI 出品，极简主义。**会话恢复机制特殊**——session 
 
 **11 款工具里只有 Claude Code 实际消费 `mcp_config`**。其他 10 款会接收这个字段但**完全忽略**——不报错、不警告，只是配置不生效。
 
-对于 Claude Code，只写了 `url`、没有写 `type` 的 MCP server 会按 Streamable HTTP 处理。如果 server 使用旧版 SSE 传输方式，请写明 `"type": "sse"`。Claude Code 因配置问题跳过某个 server 时，运行记录会写明是哪个 server 以及原因。
-
 <Callout type="warning">
 如果你在智能体配置里设置了 `mcp_config`，但选了 Claude Code 之外的工具，你的 MCP server 对这个智能体**没有效果**。目前的 MCP 集成只覆盖 Claude Code。
 </Callout>

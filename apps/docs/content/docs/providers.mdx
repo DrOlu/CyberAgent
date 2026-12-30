@@ -87,8 +87,6 @@ The session resumption mechanism is covered in [Tasks](/tasks#can-a-task-continu
 
 **Of the 11 tools, only Claude Code actually consumes `mcp_config`**. The other 10 accept the field but **completely ignore it** — no error, no warning, the config just has no effect.
 
-For Claude Code, Multica treats a server that has a `url` but no `type` as Streamable HTTP. If the server uses the legacy SSE transport, set `"type": "sse"`. When Claude Code skips a server because of its configuration, the run's transcript names the server and the reason.
-
 <Callout type="warning">
 If you set `mcp_config` in an agent configuration but pick a tool other than Claude Code, your MCP servers have **no effect** on that agent. MCP integration currently covers Claude Code only.
 </Callout>
