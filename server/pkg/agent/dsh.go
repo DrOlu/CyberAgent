@@ -269,11 +269,15 @@ func (b *dshBackend) Execute(ctx context.Context, prompt string, opts ExecOption
 		defer writeMu.Unlock()
 		return encoder.Encode(value)
 	}
+	var writeErr error
 	if err := writeFrame(command); err != nil {
-		signalProcessGroup(cmd, syscall.SIGKILL)
-		_ = waitOwnedProcessTree(cmd)
-		cancel()
-		return nil, fmt.Errorf("send dsh execute command: %w", err)
+		// The runtime most likely crashed right after printing its opening
+		// frames, before it could read this command. Fall through and scan
+		// its stream anyway: a session announced in those frames must still
+		// be reported (it is the only resume pointer left when the run
+		// dies), and the process exit turns into the usual failed Result.
+		writeErr = fmt.Errorf("send dsh execute command: %w", err)
+		_ = stdin.Close()
 	}
 
 	b.cfg.Logger.Info("dsh started", "pid", cmd.Process.Pid, "cwd", opts.Cwd, "model", opts.Model)
@@ -350,6 +354,13 @@ func (b *dshBackend) Execute(ctx context.Context, prompt string, opts ExecOption
 				result.Error = fmt.Sprintf("dsh exited with error: %v", exitErr)
 			default:
 				result.Error = "dsh exited without a terminal result"
+			}
+		}
+		if writeErr != nil {
+			if result.Error != "" {
+				result.Error = fmt.Sprintf("%s; %s", writeErr, result.Error)
+			} else {
+				result.Error = writeErr.Error()
 			}
 		}
 		if result.Error != "" {
