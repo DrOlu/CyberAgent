@@ -92,6 +92,8 @@ Inflection AI が提供し、ミニマルです。**セッション再開の方�
 
 **12 個のツールのうち、`mcp_config` を実際に消費するのは Claude Code だけです**。残りの 11 個はこのフィールドを受け取りますが、**完全に無視します** — エラーも警告もなく、構成はただ効果を発揮しません。
 
+Claude Code では、`url` があり `type` がない MCP サーバーは Streamable HTTP として扱われます。従来の SSE トランスポートを使うサーバーには `"type": "sse"` を指定してください。Claude Code が設定の問題でサーバーをスキップした場合は、対象のサーバーと理由が実行のトランスクリプトに表示されます。
+
 <Callout type="warning">
 エージェント構成で `mcp_config` を設定しても、Claude Code 以外のツールを選んだ場合、MCP サーバーはそのエージェントに**何の効果**も及ぼしません。現在、MCP 連携は Claude Code のみをカバーしています。
 </Callout>
