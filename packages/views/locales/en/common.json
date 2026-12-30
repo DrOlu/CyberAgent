@@ -61,7 +61,7 @@
   "channel_bind": {
     "page_title": "Link your chat account",
     "loading": "Loading...",
-    "needs_auth_description": "Sign in with the Multica account you want to link.",
+    "needs_auth_description": "Sign in with the CyberAgent account you want to link.",
     "sign_in": "Sign in",
     "workspace_label": "Workspace",
     "agent_label": "Agent",
@@ -93,7 +93,7 @@
   "not_found": {
     "title": "Page not found",
     "description": "The page you are looking for doesn't exist or has been moved.",
-    "back_to_multica": "Back to Multica"
+    "back_to_multica": "Back to CyberAgent"
   },
   "navigation": {
     "open_in_new_tab": "Open in new tab",

@@ -61,11 +61,11 @@
   "channel_bind": {
     "page_title": "绑定聊天账号",
     "loading": "加载中...",
-    "needs_auth_description": "请登录要绑定的 Multica 账号。",
+    "needs_auth_description": "请登录要绑定的 CyberAgent 账号。",
     "sign_in": "登录",
     "workspace_label": "工作区",
     "agent_label": "智能体",
-    "multica_account_label": "Multica 账号",
+    "multica_account_label": "CyberAgent 账号",
     "consequence": "绑定后，这个聊天账号发给机器人的消息会以你的身份运行。",
     "confirm": "绑定账号",
     "retry": "重试",
@@ -74,8 +74,8 @@
     "error_title": "绑定未完成",
     "error_missing_token": "链接缺少 token。请再给机器人发一条消息以获取新链接。",
     "error_expired": "链接无效或已过期（有效期 15 分钟）。请再给机器人发一条消息以获取新链接。",
-    "error_already_bound": "该聊天账号已绑定到其他 Multica 账号，请先在那个账号的个人资料设置中解除绑定。",
-    "error_not_member": "当前登录的 Multica 账号不是该工作区的成员。",
+    "error_already_bound": "该聊天账号已绑定到其他 CyberAgent 账号，请先在那个账号的个人资料设置中解除绑定。",
+    "error_not_member": "当前登录的 CyberAgent 账号不是该工作区的成员。",
     "error_unknown": "出了点问题。请重试；若问题持续，请联系工作区管理员。",
     "platform": {
       "feishu": "飞书 / Lark",
@@ -93,7 +93,7 @@
   "not_found": {
     "title": "页面未找到",
     "description": "你要查找的页面不存在或已被移动。",
-    "back_to_multica": "返回 Multica"
+    "back_to_multica": "返回 CyberAgent"
   },
   "navigation": {
     "open_in_new_tab": "在新标签页打开",
