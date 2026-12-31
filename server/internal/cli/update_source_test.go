@@ -243,7 +243,7 @@ func TestResolveReleaseArchiveUsesConfiguredAPI(t *testing.T) {
 	var api *httptest.Server
 	api = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/repos/multica-ai/multica/releases/tags/v1.2.3":
+		case "/repos/DrOlu/CyberAgent/releases/tags/v1.2.3":
 			_ = json.NewEncoder(w).Encode(GitHubRelease{TagName: "v1.2.3", Assets: []GitHubReleaseAsset{
 				{Name: asset, BrowserDownloadURL: api.URL + "/files/archive"},
 				{Name: ChecksumManifestName, BrowserDownloadURL: api.URL + "/files/sums"},
