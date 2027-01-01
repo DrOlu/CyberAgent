@@ -2845,6 +2845,11 @@ describe("SearchCommand", () => {
           total: 1,
         });
       });
+      // Two-phase wait (mirrors the pattern above): first the row must render,
+      // then the palette auto-selects it. Asserting selection in a single wait
+      // starved once under CI load — the row render and the selection each get
+      // their own waitFor budget instead of one.
+      await waitFor(() => expect(renderedValues()).toContain("issue-123"));
       await waitFor(() => expect(selectedValue()).toBe("issue-123"));
       fireEvent.keyDown(input(), { key: "Enter" });
       expect(mockPush).toHaveBeenCalledWith("/ws-test/issues/MUL-123");
