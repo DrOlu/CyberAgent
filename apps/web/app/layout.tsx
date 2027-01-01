@@ -59,6 +59,11 @@ const sourceSerif = Source_Serif_4({
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Draw under the camera, rounded corners and home indicator instead of
+  // letterboxing the page inside the safe area. Without it iOS reports every
+  // env(safe-area-inset-*) as 0. globals.css keeps content clear of those
+  // regions.
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
     { media: "(prefers-color-scheme: dark)", color: "#05070b" },
@@ -76,6 +81,20 @@ export const metadata: Metadata = {
   icons: {
     icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
     shortcut: ["/favicon.svg"],
+  },
+  // Home-screen behaviour: launch without browser chrome, and label the icon
+  // "CyberAgent" rather than the long SEO <title>. `capable` renders the
+  // standardised `mobile-web-app-capable` tag — Next 16 no longer emits the
+  // deprecated apple-prefixed spelling, so iOS standalone rides on the
+  // manifest's `display` instead (honoured since iOS 16.4).
+  appleWebApp: {
+    capable: true,
+    title: "CyberAgent",
+    // `default` keeps the web view below the status bar, which iOS paints in
+    // the theme colour with legible text. `black-translucent` would put the
+    // page under it too, but always draws the status text white, unreadable
+    // on the light themes.
+    statusBarStyle: "default",
   },
   openGraph: {
     type: "website",
@@ -130,6 +149,14 @@ export default async function RootLayout({
             strategy="beforeInteractive"
           />
         )}
+        {/* Real DOM element (not ::before) so WebKit's fixedContainerEdges(Top)
+            hit-test detects a fixed opaque top bar in iOS 26 standalone PWAs
+            and suppresses the system scroll-edge blur over page headers. */}
+        <div
+          aria-hidden="true"
+          data-slot="pwa-top-edge-guard"
+          className="pwa-top-edge-guard"
+        />
         <ThemeProvider>
           <WebProviders
             locale={locale}
