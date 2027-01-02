@@ -1,9 +1,14 @@
 package handler
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
+	"path/filepath"
+	"regexp"
 	"slices"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -750,6 +755,59 @@ func TestTurningItOffEndsEveryVerification(t *testing.T) {
 	wantHeld(t, taskID, false)
 }
 
+// Turning the setting off ends grants whoever gave them, and deleting an
+// account ends them by giver and by machine owner. Grants are kept after they
+// expire, so neither may read the ones of other machines (MUL-12743).
+func TestEndingGrantsLooksThemUpByMachine(t *testing.T) {
+	if testPool == nil {
+		t.Skip("database not available")
+	}
+	ctx := t.Context()
+	tx, err := testPool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(context.Background())
+	// The temp copy shadows the shared table, so the plan depends only on these
+	// rows and on the migrated indexes.
+	for _, statement := range []string{
+		`CREATE TEMP TABLE two_factor_grant (LIKE public.two_factor_grant INCLUDING ALL) ON COMMIT DROP`,
+		`INSERT INTO two_factor_grant (user_id, period_id, target_type, owner_id, target_id, method, expires_at)
+		 SELECT md5('user-' || n % 500)::uuid, md5('period')::uuid, 'machine', md5('owner-' || n % 1000)::uuid, 'daemon-' || n % 2000, 'totp', now()
+		 FROM generate_series(1, 20000) n`,
+		`ANALYZE two_factor_grant`,
+	} {
+		if _, err := tx.Exec(ctx, statement); err != nil {
+			t.Fatalf("fixture: %v\n%s", err, statement)
+		}
+	}
+	queries := generatedQueries(t, filepath.Join("..", "..", "pkg", "db", "generated", "run_verification.sql.go"))
+	// Named by the index too: other tables here have an owner_id, and an index
+	// that starts with another column can be read in full for it.
+	const byOwner, byGiver = `two_factor_grant_owner_id_.*\n *Index Cond: \(+owner_id = `, `two_factor_grant_user_id_.*\n *Index Cond: \(+user_id = `
+	for name, lookups := range map[string][]string{
+		"DeleteMachinePolicy":           {byOwner + `.*target_id = `},
+		"DeleteTwoFactorRunDataForUser": {byOwner, byGiver},
+	} {
+		// The simple protocol leaves the $n placeholders unbound, as
+		// EXPLAIN (GENERIC_PLAN) expects.
+		results, err := tx.Conn().PgConn().Exec(ctx, "EXPLAIN (GENERIC_PLAN, COSTS OFF) "+queries[name]).ReadAll()
+		if err != nil {
+			t.Fatalf("explain %s: %v", name, err)
+		}
+		var plan strings.Builder
+		for _, row := range results[0].Rows {
+			plan.Write(row[0])
+			plan.WriteByte('\n')
+		}
+		for _, lookup := range lookups {
+			if !regexp.MustCompile(lookup).MatchString(plan.String()) {
+				t.Errorf("%s does not look grants up by %s:\n%s", name, lookup, plan.String())
+			}
+		}
+	}
+}
+
 func TestSettingNeedsTwoStepVerificationOnTheAccount(t *testing.T) {
 	m := newProtectedMachine(t)
 	owner, _ := newTwoFactorUser(t)
@@ -1056,6 +1114,64 @@ func TestRuntimeProfilesAndMcpServersOnAProtectedMachine(t *testing.T) {
 		m.verify(t, m.owner, m.secret)
 		toggle(true).Want(http.StatusOK)
 	})
+}
+
+// A change that reaches many agents reads their machines' policies together, and
+// still needs a verification for every protected one.
+func TestBatchChangesCheckEveryMachineAtOnce(t *testing.T) {
+	m := newProtectedMachine(t)
+	dbfx.Exec(t, `UPDATE member SET role = 'admin' WHERE user_id = $1 AND workspace_id = $2`, m.owner, testWorkspaceID)
+	other := protectedMachine{owner: m.owner, secret: m.secret, outbox: m.outbox, daemonID: "daemon-" + uuid.NewString()}
+	other.runtimeID = other.addRuntime(t, testWorkspaceID)
+	other.protect(t, 1800)
+	free := protectedMachine{owner: m.owner, daemonID: "free-" + uuid.NewString()}
+	free.runtimeID = free.addRuntime(t, testWorkspaceID)
+
+	onMachine := []string{m.agentID, m.addAgent(t, m.runtimeID), m.addAgent(t, m.addRuntime(t, testWorkspaceID))}
+	onFree := []string{free.addAgent(t, free.runtimeID), free.addAgent(t, free.runtimeID)}
+	all := slices.Concat(onMachine, onFree, []string{other.addAgent(t, other.runtimeID)})
+
+	value := 0
+	saveEnv := func(h *Handler, agentIDs []string) *testutil.Response {
+		value++
+		return testutil.Call(t, h.BatchUpdateAgentEnv, inSession(newRequestAs(m.owner, http.MethodPost, "/", map[string]any{
+			"agent_ids": agentIDs, "set": map[string]string{"V": strconv.Itoa(value)},
+		}), m.owner))
+	}
+	saveServer := func(h *Handler, agentIDs []string) *testutil.Response {
+		name := "srv" + uuid.NewString()[:8]
+		serverID := dbfx.Insert(t, "workspace_mcp_server", testutil.Cols{"workspace_id": testWorkspaceID, "name": name, "config": `{"command":"x"}`})
+		dbfx.Cleanup(t, `DELETE FROM agent_mcp_server WHERE server_id = $1`, serverID)
+		dbfx.Exec(t, `INSERT INTO agent_mcp_server (agent_id, server_id) SELECT unnest($1::uuid[]), $2`, agentIDs, serverID)
+		req := inSession(newRequestAs(m.owner, http.MethodPatch, "/", map[string]any{"name": name, "config": map[string]any{"command": "y"}}), m.owner)
+		return testutil.Call(t, h.UpdateWorkspaceMcpServer, withURLParams(req, "id", testWorkspaceID, "serverId", serverID))
+	}
+	saves := map[string]func(*Handler, []string) *testutil.Response{"environment variables": saveEnv, "MCP server": saveServer}
+
+	for _, save := range saves {
+		save(testHandler, onFree).Want(http.StatusOK)
+		wantCode(t, save(testHandler, all), http.StatusForbidden, secondFactorRequiredCode)
+	}
+	m.verify(t, m.owner, m.secret)
+	for _, save := range saves {
+		save(testHandler, slices.Concat(onMachine, onFree)).Want(http.StatusOK)
+		// The other machine has no verification yet.
+		wantCode(t, save(testHandler, all), http.StatusForbidden, secondFactorRequiredCode)
+	}
+	other.verify(t, m.owner, m.secret)
+
+	recording, recorder := newRecordingSearchHandler(t)
+	withFeatureFlag(t, recording, featureflags.TwoFactorRuns, true)
+	for name, save := range saves {
+		reads := func(agentIDs []string) int {
+			recorder.reset()
+			save(recording, agentIDs).Want(http.StatusOK)
+			return recorder.count("two_factor_policy")
+		}
+		if one, many := reads(all[:1]), reads(all); one == 0 || many != one {
+			t.Errorf("%s: %d reads of machine policies for %d agents, %d for one", name, many, len(all), one)
+		}
+	}
 }
 
 // Input for a run that is already going needs the person's own session and a

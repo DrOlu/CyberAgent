@@ -23,6 +23,14 @@ JOIN two_factor_policy p ON p.target_type = 'machine' AND p.owner_id = r.owner_i
  AND p.target_id = COALESCE(NULLIF(r.daemon_id, ''), r.id::text)
 WHERE r.id = @runtime_id;
 
+-- name: ListMachinePoliciesForRuntimes :many
+-- One row for each protected runtime among them; the others have none.
+SELECT r.id AS runtime_id, p.owner_id, p.target_id
+FROM agent_runtime r
+JOIN two_factor_policy p ON p.target_type = 'machine' AND p.owner_id = r.owner_id
+ AND p.target_id = COALESCE(NULLIF(r.daemon_id, ''), r.id::text)
+WHERE r.id = ANY(@runtime_ids::uuid[]);
+
 -- name: IsAnyRuntimeProtected :one
 SELECT EXISTS (
     SELECT 1 FROM agent_runtime r

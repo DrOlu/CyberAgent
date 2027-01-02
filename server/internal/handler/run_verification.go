@@ -507,20 +507,13 @@ func (h *Handler) requireMachineGrant(w http.ResponseWriter, r *http.Request, ru
 // runtime left out of the result is not protected.
 func (h *Handler) machineGrants(w http.ResponseWriter, r *http.Request, runtimeIDs []pgtype.UUID) (map[pgtype.UUID]pgtype.UUID, bool) {
 	grants := map[pgtype.UUID]pgtype.UUID{}
-	if !h.runVerificationEnabled(r) {
+	if len(runtimeIDs) == 0 || !h.runVerificationEnabled(r) {
 		return grants, true
 	}
-	policies := map[pgtype.UUID]db.TwoFactorPolicy{}
-	for _, id := range runtimeIDs {
-		policy, err := h.Queries.GetMachinePolicyForRuntime(r.Context(), id)
-		if isNotFound(err) {
-			continue
-		}
-		if err != nil {
-			h.runVerificationReadFailed(w, r, err)
-			return nil, false
-		}
-		policies[id] = policy
+	policies, err := h.Queries.ListMachinePoliciesForRuntimes(r.Context(), runtimeIDs)
+	if err != nil {
+		h.runVerificationReadFailed(w, r, err)
+		return nil, false
 	}
 	if len(policies) == 0 {
 		return grants, true
@@ -533,18 +526,18 @@ func (h *Handler) machineGrants(w http.ResponseWriter, r *http.Request, runtimeI
 	if !ok {
 		return nil, false
 	}
-	find := func() (missing []db.TwoFactorPolicy, err error) {
+	find := func() (missing []db.ListMachinePoliciesForRuntimesRow, err error) {
 		active, err := h.Queries.ListActiveMachineGrants(r.Context(), db.ListActiveMachineGrantsParams{UserID: user})
 		if err != nil {
 			return nil, err
 		}
-		for id, policy := range policies {
+		for _, policy := range policies {
 			i := slices.IndexFunc(active, func(g db.ListActiveMachineGrantsRow) bool {
 				return g.OwnerID == policy.OwnerID && g.TargetID == policy.TargetID
 			})
 			if i >= 0 {
-				grants[id] = active[i].ID
-			} else if !slices.ContainsFunc(missing, func(p db.TwoFactorPolicy) bool {
+				grants[policy.RuntimeID] = active[i].ID
+			} else if !slices.ContainsFunc(missing, func(p db.ListMachinePoliciesForRuntimesRow) bool {
 				return p.OwnerID == policy.OwnerID && p.TargetID == policy.TargetID
 			}) {
 				missing = append(missing, policy)

@@ -828,6 +828,41 @@ func (q *Queries) ListHeldTasksOnMachine(ctx context.Context, arg ListHeldTasksO
 	return items, nil
 }
 
+const listMachinePoliciesForRuntimes = `-- name: ListMachinePoliciesForRuntimes :many
+SELECT r.id AS runtime_id, p.owner_id, p.target_id
+FROM agent_runtime r
+JOIN two_factor_policy p ON p.target_type = 'machine' AND p.owner_id = r.owner_id
+ AND p.target_id = COALESCE(NULLIF(r.daemon_id, ''), r.id::text)
+WHERE r.id = ANY($1::uuid[])
+`
+
+type ListMachinePoliciesForRuntimesRow struct {
+	RuntimeID pgtype.UUID `json:"runtime_id"`
+	OwnerID   pgtype.UUID `json:"owner_id"`
+	TargetID  string      `json:"target_id"`
+}
+
+// One row for each protected runtime among them; the others have none.
+func (q *Queries) ListMachinePoliciesForRuntimes(ctx context.Context, runtimeIds []pgtype.UUID) ([]ListMachinePoliciesForRuntimesRow, error) {
+	rows, err := q.db.Query(ctx, listMachinePoliciesForRuntimes, runtimeIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListMachinePoliciesForRuntimesRow{}
+	for rows.Next() {
+		var i ListMachinePoliciesForRuntimesRow
+		if err := rows.Scan(&i.RuntimeID, &i.OwnerID, &i.TargetID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listMachinePoliciesForWorkspace = `-- name: ListMachinePoliciesForWorkspace :many
 SELECT r.id AS runtime_id, p.owner_id, p.target_id, p.window_seconds
 FROM agent_runtime r
