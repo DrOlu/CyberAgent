@@ -128,7 +128,7 @@ func TestBriefSectionsPerSurface(t *testing.T) {
 	working := slices.DeleteFunc(slices.Clone(everywhere), func(s string) bool { return s == "quick-create" })
 
 	sections := map[string][]string{
-		"# Multica Agent Runtime":                    everywhere,
+		"# CyberAgent Agent Runtime":                    everywhere,
 		"## Background Task Safety":                  working,
 		"## Agent Identity":                          working,
 		"## Workspace Context":                       working,
@@ -224,7 +224,7 @@ func TestBriefRulesPerSurface(t *testing.T) {
 		"never kill it if it is the reported daemon PID":                  working,
 		"`--fresh` discards uncommitted and untracked files":              working,
 		"never change the global identity":                                working,
-		"never open Multica resource URLs directly":                       issue,
+		"never open CyberAgent resource URLs directly":                       issue,
 		"only through the `multica` CLI — never `curl` / `wget`":          everywhere,
 		"2>&1":                                             everywhere,
 		"`multica daemon status --output json`":            working,

@@ -217,7 +217,7 @@ function AttachmentPreviewErrorCard({
       >
         <Icon className="size-5" aria-hidden />
       </div>
-      <h1 className="text-base font-semibold text-foreground">{config.title}</h1>
+      <h1 className="text-title-sm font-semibold text-foreground">{config.title}</h1>
       {filename && (
         <p
           className="mt-1 max-w-full truncate text-caption text-muted-foreground"
