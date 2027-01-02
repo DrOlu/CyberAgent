@@ -7313,14 +7313,13 @@ func (q *Queries) ListChatFinalizeDeferredExpired(ctx context.Context, arg ListC
 }
 
 const listClaimCandidateAgents = `-- name: ListClaimCandidateAgents :many
-SELECT a.id AS agent_id, r.id AS runtime_id
+SELECT a.id AS agent_id, a.runtime_id
 FROM agent a
-JOIN agent_runtime r ON r.id = a.runtime_id
 JOIN LATERAL (
     SELECT 1
     FROM agent_task_queue atq
     WHERE atq.agent_id = a.id
-      AND atq.runtime_id = r.id
+      AND atq.runtime_id = a.runtime_id
       AND atq.status = 'queued'
       AND (atq.context->>'wakeup_id' IS NULL OR EXISTS (SELECT 1 FROM issue_wakeup w WHERE w.id=(atq.context->>'wakeup_id')::uuid AND w.disabled_at IS NULL AND w.revision=(atq.context->>'wakeup_revision')::bigint))
     LIMIT 1
@@ -7329,9 +7328,9 @@ LEFT JOIN LATERAL (
     SELECT (COALESCE(atq.fire_at, atq.created_at) AT TIME ZONE 'UTC') - atq.priority * interval '1 hour' AS claim_rank
     FROM agent_task_queue atq
     WHERE atq.agent_id = a.id
-      AND atq.runtime_id = r.id
+      AND atq.runtime_id = a.runtime_id
       AND atq.status = 'queued'
-      AND r.status = 'online'
+      AND a.runtime_id = ANY($1::uuid[])
       AND (atq.context->>'wakeup_id' IS NULL OR EXISTS (SELECT 1 FROM issue_wakeup w WHERE w.id=(atq.context->>'wakeup_id')::uuid AND w.disabled_at IS NULL AND w.revision=(atq.context->>'wakeup_revision')::bigint))
       AND NOT EXISTS (
           SELECT 1 FROM agent_task_queue checking
@@ -7382,10 +7381,14 @@ LEFT JOIN LATERAL (
     ORDER BY (COALESCE(atq.fire_at, atq.created_at) AT TIME ZONE 'UTC') - atq.priority * interval '1 hour', atq.id
     LIMIT 1
 ) head ON TRUE
-WHERE r.id = ANY($1::uuid[])
-  AND r.visibility IN ('public', 'private')
+WHERE a.runtime_id = ANY($2::uuid[])
 ORDER BY head.claim_rank ASC NULLS LAST, a.id
 `
+
+type ListClaimCandidateAgentsParams struct {
+	OnlineRuntimeIds []pgtype.UUID `json:"online_runtime_ids"`
+	RuntimeIds       []pgtype.UUID `json:"runtime_ids"`
+}
 
 type ListClaimCandidateAgentsRow struct {
 	AgentID   pgtype.UUID `json:"agent_id"`
@@ -7398,13 +7401,17 @@ type ListClaimCandidateAgentsRow struct {
 // that agent would take the slot for newer work and keep passing another
 // agent's older run. Agents whose queued runs are all held back come last:
 // they still show the runtime has work, so it is not cached as empty.
+// runtime_ids and online_runtime_ids come from ListClaimableRuntimes. This
+// statement is expensive to plan, and autovacuum passes on the heartbeat-churned
+// agent_runtime keep throwing away the cached plan of any statement that reads
+// it (MUL-12815).
 // Keep the runtime check and the fences in sync with ClaimAgentTask.
 // The queue is only read through the two LIMIT 1 laterals, one agent and
 // runtime at a time (MUL-12282). Postgres cannot turn a lateral with LIMIT into
 // a join, so neither can become a semi-join that matches the runtime list
 // against every queued run on the server, which an EXISTS here did.
-func (q *Queries) ListClaimCandidateAgents(ctx context.Context, runtimeIds []pgtype.UUID) ([]ListClaimCandidateAgentsRow, error) {
-	rows, err := q.db.Query(ctx, listClaimCandidateAgents, runtimeIds)
+func (q *Queries) ListClaimCandidateAgents(ctx context.Context, arg ListClaimCandidateAgentsParams) ([]ListClaimCandidateAgentsRow, error) {
+	rows, err := q.db.Query(ctx, listClaimCandidateAgents, arg.OnlineRuntimeIds, arg.RuntimeIds)
 	if err != nil {
 		return nil, err
 	}
@@ -7413,6 +7420,41 @@ func (q *Queries) ListClaimCandidateAgents(ctx context.Context, runtimeIds []pgt
 	for rows.Next() {
 		var i ListClaimCandidateAgentsRow
 		if err := rows.Scan(&i.AgentID, &i.RuntimeID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listClaimableRuntimes = `-- name: ListClaimableRuntimes :many
+SELECT id, (status = 'online')::boolean AS online
+FROM agent_runtime
+WHERE id = ANY($1::uuid[])
+  AND visibility IN ('public', 'private')
+`
+
+type ListClaimableRuntimesRow struct {
+	ID     pgtype.UUID `json:"id"`
+	Online bool        `json:"online"`
+}
+
+// First step of ListClaimCandidateAgents: a primary-key lookup, cheap to plan
+// again after each autovacuum pass on agent_runtime. Offline runtimes are
+// returned too, so their queued work is not cached as empty.
+func (q *Queries) ListClaimableRuntimes(ctx context.Context, runtimeIds []pgtype.UUID) ([]ListClaimableRuntimesRow, error) {
+	rows, err := q.db.Query(ctx, listClaimableRuntimes, runtimeIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListClaimableRuntimesRow{}
+	for rows.Next() {
+		var i ListClaimableRuntimesRow
+		if err := rows.Scan(&i.ID, &i.Online); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

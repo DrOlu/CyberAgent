@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -179,17 +180,18 @@ func (d *claimCandidateQuery) Query(ctx context.Context, sql string, args ...any
 	return d.DBTX.Query(ctx, sql, args...)
 }
 
-// Every poll that is not cached as empty lists candidates (MUL-12282). When the
-// queue was matched against the runtime list as a semi-join, the planner could
-// read every queued run on the server through idx_agent_task_queue_queued_created_at
-// and drop the other runtimes' rows afterwards. Whether it does depends on the
-// statistics, so instead of pinning a plan this copies the tables the query
-// reads, with their indexes, into a scratch schema with a backlog on other
-// runtimes, and counts the queue rows each plan reads for an idle-heavy poll.
-func TestClaimCandidatesReadOnlyTheirRuntimesQueue(t *testing.T) {
+func scratchRuntimeID(n int) string  { return fmt.Sprintf("00000000-0000-0000-0001-%012x", n) }
+func scratchAgentID(n, k int) string { return fmt.Sprintf("00000000-0000-0000-0002-%012x", n*4+k) }
+
+// newClaimCandidateConn connects to a scratch schema that holds copies of the
+// tables the candidate query reads, with their indexes. Each runtime has three
+// agents. Runtime 0 has two agents with one queued run each, runtimes 1 and 2
+// are idle, and runtimes 3-22 hold 2,000 queued runs and 10,000 finished ones.
+func newClaimCandidateConn(t *testing.T) (conn *pgx.Conn, schema string) {
+	t.Helper()
 	pool := newTaskClaimRacePool(t)
 	ctx := t.Context()
-	schema := fmt.Sprintf("claim_candidates_plan_%d", time.Now().UnixNano())
+	schema = fmt.Sprintf("claim_candidates_%d", time.Now().UnixNano())
 	if _, err := pool.Exec(ctx, "CREATE SCHEMA "+schema); err != nil {
 		t.Fatal(err)
 	}
@@ -206,9 +208,6 @@ func TestClaimCandidatesReadOnlyTheirRuntimesQueue(t *testing.T) {
 	}
 	t.Cleanup(func() { conn.Close(context.Background()) })
 
-	// Runtime 0 has two agents with one queued run each, runtimes 1 and 2 are
-	// idle, and runtimes 3-22 hold 2,000 queued runs and 10,000 finished ones.
-	runtimeID := func(n int) string { return fmt.Sprintf("00000000-0000-0000-0001-%012x", n) }
 	for _, statement := range []string{
 		`CREATE TABLE agent_runtime (LIKE public.agent_runtime INCLUDING ALL)`,
 		`CREATE TABLE agent (LIKE public.agent INCLUDING ALL)`,
@@ -228,7 +227,7 @@ func TestClaimCandidatesReadOnlyTheirRuntimesQueue(t *testing.T) {
 		        now() - g * interval '1 second', CASE WHEN g > 2000 THEN now() END
 		 FROM generate_series(1, 12000) g`,
 		`INSERT INTO agent_task_queue (agent_id, runtime_id, status, priority, created_at)
-		 SELECT ('00000000-0000-0000-0002-' || lpad(to_hex(k), 12, '0'))::uuid, '` + runtimeID(0) + `', 'queued', 2, now() - k * interval '1 minute'
+		 SELECT ('00000000-0000-0000-0002-' || lpad(to_hex(k), 12, '0'))::uuid, '` + scratchRuntimeID(0) + `', 'queued', 2, now() - k * interval '1 minute'
 		 FROM generate_series(0, 1) k`,
 		`ANALYZE agent_runtime, agent, agent_task_queue, issue_wakeup`,
 	} {
@@ -236,15 +235,138 @@ func TestClaimCandidatesReadOnlyTheirRuntimesQueue(t *testing.T) {
 			t.Fatalf("%s: %v", statement, err)
 		}
 	}
+	return conn, schema
+}
 
+// prepareClaimCandidates prepares the statement a poll runs as claim_candidates.
+func prepareClaimCandidates(t *testing.T, conn *pgx.Conn) {
+	t.Helper()
 	query := &claimCandidateQuery{DBTX: conn}
-	candidates, err := db.New(query).ListClaimCandidateAgents(ctx, []pgtype.UUID{util.MustParseUUID(runtimeID(0))})
+	candidates, err := queryClaimCandidates(t.Context(), db.New(query), []pgtype.UUID{util.MustParseUUID(scratchRuntimeID(0))})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(candidates) != 2 {
 		t.Fatalf("listed %d candidates, want runtime 0's two agents", len(candidates))
 	}
+	if _, err := conn.Exec(t.Context(), "PREPARE claim_candidates(uuid[], uuid[]) AS "+query.sql); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// An offline runtime's queued work still makes it non-empty, but cannot be
+// claimed, so its agents come last however old their runs are.
+func TestClaimCandidatesByRuntimeState(t *testing.T) {
+	ctx := t.Context()
+	conn, _ := newClaimCandidateConn(t)
+	const online, idle, offline, hidden, onlineOlder, missing = 0, 1, 3, 4, 5, 99
+	for _, statement := range []string{
+		`ALTER TABLE agent_runtime DROP CONSTRAINT agent_runtime_visibility_check`,
+		`UPDATE agent_runtime SET status = 'offline' WHERE id = '` + scratchRuntimeID(offline) + `'`,
+		`UPDATE agent_runtime SET visibility = 'hidden' WHERE id = '` + scratchRuntimeID(hidden) + `'`,
+	} {
+		if _, err := conn.Exec(ctx, statement); err != nil {
+			t.Fatalf("%s: %v", statement, err)
+		}
+	}
+
+	onlineAgents := []string{scratchAgentID(online, 1), scratchAgentID(online, 0)}
+	offlineAgents := []string{scratchAgentID(offline, 0), scratchAgentID(offline, 1), scratchAgentID(offline, 2)}
+	olderAgents := []string{scratchAgentID(onlineOlder, 2), scratchAgentID(onlineOlder, 0), scratchAgentID(onlineOlder, 1)}
+	for _, tc := range []struct {
+		name     string
+		runtimes []int
+		want     []string
+	}{
+		{"online", []int{online}, onlineAgents},
+		{"idle", []int{idle}, nil},
+		{"offline", []int{offline}, offlineAgents},
+		{"not visible", []int{hidden}, nil},
+		{"missing", []int{missing}, nil},
+		{"all together", []int{offline, missing, online, hidden, idle, onlineOlder}, slices.Concat(olderAgents, onlineAgents, offlineAgents)},
+	} {
+		for _, starter := range []TxStarter{conn, nil} {
+			t.Run(fmt.Sprintf("%s/tx=%v", tc.name, starter != nil), func(t *testing.T) {
+				var runtimes []pgtype.UUID
+				for _, n := range tc.runtimes {
+					runtimes = append(runtimes, util.MustParseUUID(scratchRuntimeID(n)))
+				}
+				svc := &TaskService{Queries: db.New(conn), TxStarter: starter}
+				candidates, err := svc.listClaimCandidates(ctx, runtimes)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var got []string
+				for _, c := range candidates {
+					got = append(got, util.UUIDToString(c.AgentID))
+				}
+				if !slices.Equal(got, tc.want) {
+					t.Fatalf("candidates = %v, want %v", got, tc.want)
+				}
+			})
+		}
+	}
+}
+
+// Heartbeats keep autovacuum running on agent_runtime, and a pass that changes
+// the table's page or row counts throws away every cached plan that reads it.
+// Planning the candidate statement costs more than running it, so its plan has
+// to outlive those passes (MUL-12815).
+func TestClaimCandidatesPlanSurvivesRuntimeAnalyze(t *testing.T) {
+	ctx := t.Context()
+	conn, _ := newClaimCandidateConn(t)
+	prepareClaimCandidates(t, conn)
+	if _, err := conn.Exec(ctx, "SET plan_cache_mode = force_generic_plan"); err != nil {
+		t.Fatal(err)
+	}
+	// Planning reads the catalogs; taking the cached plan reads nothing.
+	planningBlocks := func() int {
+		var out string
+		explain := fmt.Sprintf("EXPLAIN (BUFFERS, FORMAT JSON) EXECUTE claim_candidates('{%[1]s}'::uuid[], '{%[1]s}'::uuid[])", scratchRuntimeID(0))
+		if err := conn.QueryRow(ctx, explain, pgx.QueryExecModeSimpleProtocol).Scan(&out); err != nil {
+			t.Fatal(err)
+		}
+		var plans []struct {
+			Planning struct {
+				Hit  int `json:"Shared Hit Blocks"`
+				Read int `json:"Shared Read Blocks"`
+			}
+		}
+		if err := json.Unmarshal([]byte(out), &plans); err != nil {
+			t.Fatal(err)
+		}
+		return plans[0].Planning.Hit + plans[0].Planning.Read
+	}
+	// DDL in a test running next to this one can drop the plan as well, so one
+	// reuse is enough. A statement that reads agent_runtime never gets one.
+	var blocks int
+	for range 10 {
+		planningBlocks()
+		for _, statement := range []string{
+			`INSERT INTO agent_runtime (workspace_id, name, runtime_mode, provider) VALUES (gen_random_uuid(), 'runtime', 'local', 'claude')`,
+			`ANALYZE agent_runtime`,
+		} {
+			if _, err := conn.Exec(ctx, statement); err != nil {
+				t.Fatalf("%s: %v", statement, err)
+			}
+		}
+		if blocks = planningBlocks(); blocks == 0 {
+			return
+		}
+	}
+	t.Fatalf("every ANALYZE of agent_runtime made the statement plan again (last time reading %d catalog blocks)", blocks)
+}
+
+// Every poll that is not cached as empty lists candidates (MUL-12282). When the
+// queue was matched against the runtime list as a semi-join, the planner could
+// read every queued run on the server through idx_agent_task_queue_queued_created_at
+// and drop the other runtimes' rows afterwards. Whether it does depends on the
+// statistics, so instead of pinning a plan this counts the queue rows each plan
+// reads for an idle-heavy poll next to a backlog on other runtimes.
+func TestClaimCandidatesReadOnlyTheirRuntimesQueue(t *testing.T) {
+	ctx := t.Context()
+	conn, schema := newClaimCandidateConn(t)
+	prepareClaimCandidates(t, conn)
 
 	queueIndexes := map[string]bool{}
 	rows, err := conn.Query(ctx, `SELECT indexname FROM pg_indexes WHERE schemaname = $1 AND tablename = 'agent_task_queue'`, schema)
@@ -258,16 +380,13 @@ func TestClaimCandidatesReadOnlyTheirRuntimesQueue(t *testing.T) {
 	for _, name := range names {
 		queueIndexes[name] = true
 	}
-	if _, err := conn.Exec(ctx, "PREPARE claim_candidates(uuid[]) AS "+query.sql); err != nil {
-		t.Fatal(err)
-	}
 	for _, mode := range []string{"force_generic_plan", "force_custom_plan"} {
-		for _, runtimes := range [][]string{{runtimeID(0)}, {runtimeID(0), runtimeID(1), runtimeID(2)}} {
+		for _, runtimes := range [][]string{{scratchRuntimeID(0)}, {scratchRuntimeID(0), scratchRuntimeID(1), scratchRuntimeID(2)}} {
 			if _, err := conn.Exec(ctx, "SET plan_cache_mode = "+mode); err != nil {
 				t.Fatal(err)
 			}
 			var out string
-			explain := fmt.Sprintf("EXPLAIN (ANALYZE, FORMAT JSON) EXECUTE claim_candidates('{%s}'::uuid[])", strings.Join(runtimes, ","))
+			explain := fmt.Sprintf("EXPLAIN (ANALYZE, FORMAT JSON) EXECUTE claim_candidates('{%[1]s}'::uuid[], '{%[1]s}'::uuid[])", strings.Join(runtimes, ","))
 			if err := conn.QueryRow(ctx, explain, pgx.QueryExecModeSimpleProtocol).Scan(&out); err != nil {
 				t.Fatal(err)
 			}

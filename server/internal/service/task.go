@@ -4569,7 +4569,7 @@ func (s *TaskService) claimTask(ctx context.Context, agentID, runtimeID pgtype.U
 // either plan reads the queue one agent and runtime at a time.
 func (s *TaskService) listClaimCandidates(ctx context.Context, runtimeIDs []pgtype.UUID) ([]db.ListClaimCandidateAgentsRow, error) {
 	if s.TxStarter == nil {
-		return s.Queries.ListClaimCandidateAgents(ctx, runtimeIDs)
+		return queryClaimCandidates(ctx, s.Queries, runtimeIDs)
 	}
 	tx, err := s.TxStarter.Begin(ctx)
 	if err != nil {
@@ -4579,11 +4579,30 @@ func (s *TaskService) listClaimCandidates(ctx context.Context, runtimeIDs []pgty
 	if _, err := tx.Exec(ctx, forceGenericPlan); err != nil {
 		return nil, err
 	}
-	candidates, err := s.Queries.WithTx(tx).ListClaimCandidateAgents(ctx, runtimeIDs)
+	candidates, err := queryClaimCandidates(ctx, s.Queries.WithTx(tx), runtimeIDs)
 	if err != nil {
 		return nil, err
 	}
 	return candidates, tx.Commit(ctx)
+}
+
+// queryClaimCandidates reads the runtimes before the candidates, so that the
+// expensive statement stays off agent_runtime and keeps its plan (MUL-12815). A
+// runtime that changes in between is caught by ClaimAgentTask, which checks it
+// again.
+func queryClaimCandidates(ctx context.Context, q *db.Queries, runtimeIDs []pgtype.UUID) ([]db.ListClaimCandidateAgentsRow, error) {
+	runtimes, err := q.ListClaimableRuntimes(ctx, runtimeIDs)
+	if err != nil || len(runtimes) == 0 {
+		return nil, err
+	}
+	var params db.ListClaimCandidateAgentsParams
+	for _, runtime := range runtimes {
+		params.RuntimeIds = append(params.RuntimeIds, runtime.ID)
+		if runtime.Online {
+			params.OnlineRuntimeIds = append(params.OnlineRuntimeIds, runtime.ID)
+		}
+	}
+	return q.ListClaimCandidateAgents(ctx, params)
 }
 
 // ClaimTaskForRuntime claims the next runnable task for a runtime while
