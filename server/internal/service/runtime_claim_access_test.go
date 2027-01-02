@@ -119,7 +119,7 @@ func TestRuntimeAccessGatesQueuedTaskClaims(t *testing.T) {
 			}
 			q := db.New(fixture.pool)
 
-			candidates, err := q.ListClaimCandidateAgents(ctx, []pgtype.UUID{fixture.runtimeID})
+			candidates, err := queryClaimCandidates(ctx, q, []pgtype.UUID{fixture.runtimeID})
 			if err != nil {
 				t.Fatalf("list candidate agents: %v", err)
 			}

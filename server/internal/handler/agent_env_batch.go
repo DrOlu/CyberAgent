@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"regexp"
+	"slices"
 	"sort"
 
 	"github.com/jackc/pgx/v5"
@@ -237,7 +238,9 @@ func (h *Handler) BatchUpdateAgentEnv(w http.ResponseWriter, r *http.Request) {
 		for _, agentUUID := range agentUUIDs {
 			agent, err := h.Queries.GetAgentInWorkspace(r.Context(), db.GetAgentInWorkspaceParams{ID: agentUUID, WorkspaceID: wsUUID})
 			if err == nil && agent.RuntimeID.Valid && canManageAgentEnv(agent, member) {
-				runtimeIDs = append(runtimeIDs, agent.RuntimeID)
+				if !slices.Contains(runtimeIDs, agent.RuntimeID) {
+					runtimeIDs = append(runtimeIDs, agent.RuntimeID)
+				}
 			} else if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 				h.runVerificationReadFailed(w, r, err)
 				return
